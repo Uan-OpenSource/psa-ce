@@ -1,0 +1,17 @@
+[package]
+name = "psa-files"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# Files on the computer a person works at, shared by both shells: the documents folder, the files
+# the server makes saved into it, and which of them may be opened.
+[features]
+# Tests give each app its own default documents folder. Never enabled by a build of an app.
+test-overrides = []
+
+[dependencies]
+psa-server = { path = "../psa-server" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "7"

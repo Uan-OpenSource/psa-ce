@@ -1,0 +1,17 @@
+[package]
+name = "psa-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "PSA storage (one SQLite file) and the Desk facade both UI shells call."
+
+[dependencies]
+psa-core = { path = "../psa-core" }
+psa-auth = { path = "../psa-auth" }
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "7"
+
+[dev-dependencies]
+tempfile = "3"

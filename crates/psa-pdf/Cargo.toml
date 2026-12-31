@@ -1,0 +1,11 @@
+[package]
+name = "psa-pdf"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Printed PSA documents (invoices) as PDF: a small dependency-free writer using the standard PDF fonts. Adapted from nummly-pdf; no shared dependency."
+
+[dependencies]
+psa-core = { path = "../psa-core" }
+png = "0.18"
+miniz_oxide = "0.9"

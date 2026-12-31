@@ -1,0 +1,10 @@
+[package]
+name = "psa-standin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Test stand-ins for the outside services PSA talks to (#24 Level, #25 Action1, #23 an IMAP mailbox): small local servers shaped like the documented APIs, for the Rust tests and scripts/check.py. Never used by the app itself; nothing here reaches the real services."
+publish = false
+
+[dependencies]
+serde_json = "1"

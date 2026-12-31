@@ -1,0 +1,20 @@
+[package]
+name = "psa-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "psa (#131): read the PSA from a command line, and the same reads as an MCP server for agents."
+
+[[bin]]
+name = "psa"
+path = "src/main.rs"
+
+[dependencies]
+# The connection to a server (TLS, enrolment) and the list of commands open to agents.
+psa-server = { path = "../psa-server" }
+# preserve_order: answers keep their fields in the order written here, not by the alphabet.
+serde_json = { version = "1", features = ["preserve_order"] }
+dirs = "7"
+
+[dev-dependencies]
+tempfile = "3"

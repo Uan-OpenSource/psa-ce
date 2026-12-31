@@ -1,0 +1,37 @@
+name: Bug report
+description: Report unexpected behavior with a reproducible example.
+labels:
+- bug
+body:
+- type: markdown
+  attributes:
+    value: Use sample data only. Do not describe security problems here; SECURITY.md says how to report them.
+- type: textarea
+  id: field-0
+  attributes:
+    label: Build and environment
+    description: Commit, OS, app (PSA Sample, PSA Live or a command-line program), solo or team, and role.
+  validations:
+    required: true
+- type: textarea
+  id: field-1
+  attributes:
+    label: Steps to reproduce
+    description: Use invented records. Include the filter and selected row for list
+      problems.
+  validations:
+    required: true
+- type: textarea
+  id: field-2
+  attributes:
+    label: Expected behavior
+    description: What should have happened?
+  validations:
+    required: true
+- type: textarea
+  id: field-3
+  attributes:
+    label: Actual behavior
+    description: What happened instead? Include frequency and any sanitized errors.
+  validations:
+    required: true

@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+# Shared crates only. The desktop app (apps/rune) is its own workspace
+# with its own Cargo.lock and target folder.
+members = ["crates/psa-core", "crates/psa-store", "crates/psa-pdf", "crates/psa-auth", "crates/psa-server", "crates/psa-standin", "crates/psa-cli", "crates/psa-files"]
+exclude = ["apps"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+strip = true
+
+# Password hashing is deliberately slow; keep it fast enough in debug builds and tests.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3

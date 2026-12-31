@@ -1,0 +1,43 @@
+[package]
+name = "psa-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The PSA server (#28): every command, the role guard and the sessions, answered in the desktop app when working alone, or on one computer that the team's desktops reach over TLS."
+
+[features]
+# Tests give each app its own sharing address. Never enabled by a build of an app.
+test-overrides = []
+
+[dependencies]
+psa-store = { path = "../psa-store" }
+psa-pdf = { path = "../psa-pdf" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+sha2 = "0.11"
+rand = "0.10"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "logging"] }
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem", "crypto"] }
+# Outgoing email (#56): SMTP from the server, TLS by rustls with the ring provider.
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "rustls-tls", "hostname"] }
+# Outside services (#24 Level, #25 Action1): HTTPS from the server, rustls with ring like the rest.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+# Level's webhooks are signed with HMAC-SHA256 (#24).
+hmac = "0.13"
+# Email intake (#23): IMAP over TLS checked against the public web roots.
+webpki-roots = "1"
+# Asset imports from Excel files (#68): calamine, MIT, pure Rust.
+calamine = "0.41"
+
+# Private keys readable only by the current user on Windows (an access list, like 0600 on Unix).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Threading"] }
+
+[dev-dependencies]
+# Writes Excel files for the import tests (#68); MIT or Apache-2.0.
+rust_xlsxwriter = { version = "0.107", default-features = false }
+tempfile = "3"
+psa-core = { path = "../psa-core" }
+# Local stand-ins for Level, Action1 and a mailbox (never the real services).
+psa-standin = { path = "../psa-standin" }

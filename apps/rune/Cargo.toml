@@ -1,0 +1,43 @@
+[package]
+name = "psa-app"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+# Its own workspace: its own lock file and target folder.
+[workspace]
+
+[features]
+# PSA Live, the build for real data (src/edition.rs). scripts/build-windows-live.sh uses it.
+live = []
+
+[build-dependencies]
+# The icon inside the Windows exe.
+embed-resource = "3"
+
+[dependencies]
+psa-server = { path = "../../crates/psa-server" }
+psa-files = { path = "../../crates/psa-files" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "2a85f95ec735d3b15c09b5d5226244d701a1394f", features = ["svg-text", "native-file-dialog"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "7"
+
+# Password hashing is deliberately slow; keep it fast enough in debug builds.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.release]
+strip = true
+
+[dev-dependencies]
+# The tests read the data file themselves.
+rusqlite = "0.44"
+# Per-test replacements for PSA_DOCUMENTS and PSA_SHARE_ADDRESS; test builds only.
+psa-server = { path = "../../crates/psa-server", features = ["test-overrides"] }
+psa-files = { path = "../../crates/psa-files", features = ["test-overrides"] }
+# Local stand-ins for the outside services (never the real ones).
+psa-standin = { path = "../../crates/psa-standin" }

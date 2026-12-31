@@ -1,0 +1,29 @@
+target/
+dist/
+*.db
+*.db-wal
+*.db-shm
+dist-linux/
+dist-windows/
+__pycache__/
+target-linux-release/
+
+# Screenshots of other products, for study only
+docs/alga-screens/
+docs/psa-screens-now/
+# Review screenshots, never committed
+docs/syncro-screens/
+
+# Local configuration, keys and database exports
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.sqlite*-wal
+*.sqlite*-shm
+*.db-journal
