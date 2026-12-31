@@ -20,7 +20,7 @@ Uan PSA is made in a private repository, and each public release comes here as o
 version is released, so numbers can skip; [the changelog](CHANGELOG.md) says what changed in all of
 them.
 
-**This is alpha software.** Expect faults, and do not rely on it for real records yet. There are no downloads yet: [build it yourself](docs/building.md). Start with the sample data.
+**This is alpha software.** Expect faults, and do not rely on it for real records yet. The [newest release](https://github.com/Uan-OpenSource/psa-ce/releases) has the sample app for Windows and Linux; for anything else, [build it yourself](docs/building.md). Start with the sample data.
 
 ## What it does
 

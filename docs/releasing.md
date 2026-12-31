@@ -1,6 +1,6 @@
 # Releasing
 
-There is no written release process yet. Nothing has been released publicly yet, and there is no release job. Every package carries `LICENSE.txt`
+There is no written release process yet. The first public release is [v0.1.0](https://github.com/Uan-OpenSource/psa-ce/releases/tag/v0.1.0), a pre-release made by hand. There is no release job. Every package carries `LICENSE.txt`
 and `THIRD-PARTY-NOTICES.txt`, which `tools/notices.py` writes and which stops the build if a part has
 no licence text. This page describes the scripts, the changelog, and one rule about the data file. It does not
 describe a process that is not there.
