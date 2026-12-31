@@ -1,6 +1,7 @@
 # Install
 
-No ready-made downloads are published. [Build the package](../building.md) you need first.
+The sample app for Windows and Linux can be downloaded from the [releases page](https://github.com/Uan-OpenSource/psa-ce/releases).
+PSA Live has no download: [build the package](../building.md) first.
 There are two apps, and they can be installed side by side:
 
 | App | For | Data |

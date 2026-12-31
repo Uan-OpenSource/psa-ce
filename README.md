@@ -20,7 +20,16 @@ Uan PSA is made in a private repository, and each public release comes here as o
 version is released, so numbers can skip; [the changelog](CHANGELOG.md) says what changed in all of
 them.
 
-**This is alpha software.** Expect faults, and do not rely on it for real records yet. The [newest release](https://github.com/Uan-OpenSource/psa-ce/releases) has the sample app for Windows and Linux; for anything else, [build it yourself](docs/building.md). Start with the sample data.
+**This is alpha software.** Expect faults, and do not rely on it for real records yet. Start with the sample data.
+
+## Download
+
+| System | File |
+|---|---|
+| Windows 11 | [PSA-Sample_0.1.0_x64-setup.exe](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.1.0/PSA-Sample_0.1.0_x64-setup.exe) |
+| Linux (x86_64) | [PSA-Sample_0.1.0_amd64.AppImage](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.1.0/PSA-Sample_0.1.0_amd64.AppImage) |
+
+This is the **sample app**, with invented data. The files are not signed, so your system may warn you: compare the checksum with [SHA256SUMS](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.1.0/SHA256SUMS) before you open one. On Linux, make the file executable first (`chmod +x`). Older and newer versions are on the [releases page](https://github.com/Uan-OpenSource/psa-ce/releases). For anything else, [build it yourself](docs/building.md).
 
 ## What it does
 

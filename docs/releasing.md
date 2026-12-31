@@ -11,6 +11,8 @@ Public releases are in [Uan-OpenSource/psa-ce](https://github.com/Uan-OpenSource
 per public release. Not every version is released publicly; the changelog keeps an entry for every
 version either way.
 
+With each public release, change the version in the links of the README's Download section.
+
 ## Versions and the changelog
 
 The version in `Cargo.toml` and `apps/rune/Cargo.toml` (now `0.1.0`) names the latest release,
