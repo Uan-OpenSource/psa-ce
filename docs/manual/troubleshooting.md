@@ -46,8 +46,8 @@ says so when nothing is allowed.
 ## A connector is failing
 
 The Dashboard shows a banner with the connector's reason, and **Open** goes to its page. On the
-page, use **Test connection** to check the connection, and read the **Run log**. None of the
-connectors has been tried against a real account ([integrations](integrations.md)).
+page, use **Test connection** to check the connection, and read the **Run log**. Only Level has
+been tried against a real account ([integrations](integrations.md)).
 
 ## Saving a file
 

@@ -362,7 +362,7 @@ default) and which client each Level group belongs to. Each check brings devices
 assets and opens one ticket per active alert on the Alerts board (severity sets the priority);
 a resolved alert adds a note and, if set, resolves the ticket. A team server can also take Level's
 signed webhooks when turned on. Built and checked against a local stand-in (`crates/psa-standin`),
-not yet against a real Level account.
+and since tested with a real Level account.
 
 Action1 (#25) and email intake (#23), also in `integrations.md`: Settings > Integrations > Action1 reads
 patch status read-only (a Patch panel on each client's page); Settings > Integrations > Email intake reads a

@@ -82,7 +82,7 @@ This opens the sample app with invented data. The [manual](docs/manual/README.md
 ## Good to know
 
 - **Some things are not in this app yet.** You cannot yet sell prepaid hours or log a client interaction from it. [The full list](docs/rune.md).
-- **Outside services are untested with real accounts.** Email, Level, Action1 and Stripe have only been tried against local stand-ins. Do not rely on them yet.
+- **Most outside services are untested with real accounts.** Level has been tried with a real account. Email, Action1 and Stripe have only been tried against local stand-ins. Do not rely on those yet.
 - **The data file is not encrypted.** Anyone who can copy it can read it without signing in.
 - **There is no automatic backup.** [Make your own](docs/manual/backup.md).
 - **The installers are not signed.**

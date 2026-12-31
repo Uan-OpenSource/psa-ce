@@ -4,8 +4,8 @@ Integrations are the connections from the PSA server to outside services. Each o
 connector. The desktop app never talks to the services; the server does. Their keys and passwords
 stay on the server, and no screen shows a secret again.
 
-**Outside services are untested with real accounts.** Email, Level, Action1 and Stripe have only
-been tried against local stand-ins. Do not rely on them yet.
+**Most outside services are untested with real accounts.** Level has been tested with a real account.
+Email, Action1 and Stripe have only been tried against local stand-ins. Do not rely on those yet.
 
 ## All integrations
 

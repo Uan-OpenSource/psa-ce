@@ -22,5 +22,6 @@ Also note any freeze, black flash or graphics driver message, with the time.
 
 ## Not expected to work yet
 
-See [rune.md](rune.md). Email, Level, Action1 and Stripe have not been tried with real accounts, so
-leave them off unless you are testing them with test accounts.
+See [rune.md](rune.md). Email, Action1 and Stripe have not been tried with real accounts, so
+leave them off unless you are testing them with test accounts. Level has been tested with a real
+account.

@@ -217,7 +217,7 @@ Things the app does not do yet are not listed here: see [docs/rune.md](docs/rune
 - Action1: groups mapped to clients. Read only: nothing is sent to Action1 except reads.
 - Email intake: see Email above.
 - Stripe: finalized invoices with a balance get a payment link (server/CLI only). The invoice's card payments panel is read only in the app.
-- Outside services have only been tried against local stand-ins, not real accounts.
+- Level has been tested with a real account. The other outside services have only been tried against local stand-ins.
 
 ## Agent access, command line and MCP
 
