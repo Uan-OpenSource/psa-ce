@@ -32,6 +32,13 @@ impl HeadForm {
             && [&self.name, &self.start, &self.due, &self.description].iter().zip([&o.name, &o.start, &o.due, &o.description]).all(|(a, b)| a.text == b.text)
     }
 
+    /// See `widgets::carry`.
+    pub fn carry(&mut self, old: &HeadForm) {
+        for (old, new) in [(&old.name, &mut self.name), (&old.start, &mut self.start), (&old.due, &mut self.due), (&old.description, &mut self.description)] {
+            crate::widgets::carry(old, new);
+        }
+    }
+
     pub fn of(h: &Head) -> HeadForm {
         let text = |s: &str| TextEdit::new(s.to_string());
         HeadForm {

@@ -15,7 +15,9 @@ mod email;
 mod files;
 mod integrations;
 mod invoices;
+mod lists;
 pub mod kit;
+mod leave;
 mod owed;
 mod permissions;
 mod projects;
@@ -28,6 +30,7 @@ mod settings_more;
 mod shared;
 mod signin;
 mod team;
+mod ticket_gaps;
 mod ticket_page;
 mod tickets;
 mod topbar;
@@ -116,6 +119,25 @@ impl Ui {
     /// What is on the screen and can be seen or scrolled to.
     fn elements(&self) -> Vec<ElementInfo> {
         self.rt.elements().into_iter().filter(|e| !e.exiting).collect()
+    }
+
+    /// The keys of the boxes that can be typed in.
+    pub fn boxes(&self) -> Vec<String> {
+        self.elements().into_iter().filter(|e| e.role == "textbox" && !e.disabled).filter_map(|e| e.key).collect()
+    }
+
+    /// `click`, for a walk over everything: false when it cannot be reached, as in a folded section.
+    pub fn try_click(&mut self, key: &str) -> bool {
+        if self.rt.try_click(key).is_err() {
+            let target = key.to_string();
+            self.rt.update(move |_, tx| tx.scroll_into_view(&target));
+            self.rt.frame(DT);
+            if self.rt.try_click(key).is_err() {
+                return false;
+            }
+        }
+        self.settle();
+        true
     }
 
     /// Clicks the element with this key, scrolling to it first if it is out of view.

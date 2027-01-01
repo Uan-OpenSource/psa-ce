@@ -31,6 +31,8 @@ pub struct View {
 #[derive(Default)]
 pub struct Company {
     loaded: bool,
+    /// The boxes as they were read.
+    saved: Vec<String>,
     name: TextEdit,
     address: TextEdit,
     phone: TextEdit,
@@ -43,6 +45,13 @@ pub struct Company {
     logo: bool,
     /// The logo as drawn here; none if it could not be read.
     picture: Option<rune::Pixels>,
+}
+
+impl Company {
+    fn typed(&self) -> Vec<String> {
+        let texts = [&self.name, &self.address, &self.phone, &self.email, &self.tax_number, &self.payment, &self.terms];
+        texts.iter().map(|e| e.text.clone()).chain([self.zone.clone()]).collect()
+    }
 }
 
 pub fn parts() -> Vec<Part<Settings>> {
@@ -59,6 +68,7 @@ pub fn parts() -> Vec<Part<Settings>> {
             f.payment = TextEdit::new(c.payment_instructions);
             f.terms = TextEdit::new(c.terms_days.to_string());
             f.zone = c.time_zone;
+            f.saved = f.typed();
             f.logo = v.logo.is_some();
             f.picture = v.logo.as_deref().and_then(picture);
         }),
@@ -149,4 +159,10 @@ impl Settings {
     pub(crate) fn logo_picture(&self) -> Option<&rune::Pixels> {
         self.company.picture.as_ref()
     }
+}
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let f = &s.settings.company;
+    f.loaded && f.typed() != f.saved
 }

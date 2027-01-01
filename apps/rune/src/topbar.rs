@@ -73,7 +73,11 @@ fn search_key(s: &mut State, e: &KeyEvent, _: &mut Tx) -> bool {
         Key::Escape if !s.search.text.text.is_empty() => close(s),
         Key::Enter => {
             if let Some(first) = s.search.hits.as_ref().and_then(|h| h.first().cloned()) {
-                open(s, &first);
+                if crate::leave::unsaved(s) {
+                    crate::leave::ask(s, move |s, _| open(s, &first));
+                } else {
+                    open(s, &first);
+                }
             }
         }
         _ => return false,
@@ -92,7 +96,10 @@ fn results(s: &State, p: &Pal) -> El {
                 .cursor(Cursor::Pointer).focusable(true).role("button").label(format!("{kind}: {}", hit.title))
                 .child(row().w(56.0).min_w(56.0).child(t(kind, SMALL, p.muted)))
                 .child(col().w(0.0).grow(1.0).shrink().child(cut(hit.title.clone(), BODY, p.ink)).child(cut(hit.detail.clone(), SMALL, p.muted)))
-                .on_press(move |s: &mut State| open(s, &chosen))
+                .on_press(move |s: &mut State, tx: &mut Tx| {
+                    let hit = chosen.clone();
+                    crate::leave::then(s, tx, move |s, _| open(s, &hit));
+                })
         }).collect(),
     };
     col().key("search-results").anchored_fit("global-search", Side::Bottom, Align::Start, 6.0).w(440.0).max_h(460.0).padding(4.0).radius(6.0)
@@ -100,9 +107,10 @@ fn results(s: &State, p: &Pal) -> El {
         .child(col().min_h(0.0).shrink().w_full().scroll(ScrollSpec::default()).children(body))
 }
 
-const CREATE: [(&str, &str, &str); 5] = [
+const CREATE: [(&str, &str, &str); 6] = [
     ("ticket", "Ticket", "tickets.create"),
     ("client", "Client", "clients.create"),
+    ("contact", "Contact", "clients.create"),
     ("quote", "Quote", "quotes.create"),
     ("project", "Project", "projects.create"),
     ("asset", "Asset", "assets.create"),
@@ -115,6 +123,14 @@ fn create(s: &mut State, what: &str, tx: &mut Tx) {
         "client" => {
             crate::shell::open(s, Screen::Clients);
             crate::clients::forms::new_client(s, tx);
+        }
+        // For the client open on the Clients screen, else the one last open there, else the first.
+        "contact" => {
+            if s.screen != Screen::Clients {
+                s.clients.search = TextEdit::default();
+                crate::shell::open(s, Screen::Clients);
+            }
+            crate::clients::forms::contact(s, None, tx);
         }
         // The form starts from the list of clients, so it opens when that has answered.
         "quote" => {
@@ -170,7 +186,7 @@ pub fn popups(s: &State, p: &Pal, layer: &mut Vec<El>) {
         row().key(format!("create-{key}")).w_full().h(28.0).px(10.0).items_center().radius(4.0).hover_fill(p.sel)
             .cursor(Cursor::Pointer).focusable(true).role("button").label(format!("New {}", label.to_lowercase()))
             .child(t(*label, BODY, p.ink))
-            .on_press(move |s: &mut State, tx: &mut Tx| create(s, key, tx))
+            .on_press(move |s: &mut State, tx: &mut Tx| crate::leave::then(s, tx, move |s, tx| create(s, key, tx)))
     });
     layer.push(col().key("new-list").anchored_fit("new-menu", Side::Bottom, Align::Start, 2.0).w(180.0).padding(4.0).radius(6.0)
         .fill(p.panel).border(1.0, p.line).on_escape(|s: &mut State, _| s.menu = None).children(items));
@@ -181,7 +197,7 @@ fn sign_out(s: &mut State) {
 }
 
 pub fn sign_out_button(p: &Pal) -> El {
-    button("sign-out", "Sign out", false, p).on_press(sign_out)
+    button("sign-out", "Sign out", false, p).on_press(|s: &mut State, tx: &mut Tx| crate::leave::then(s, tx, |s, _| sign_out(s)))
 }
 
 /// The box with something typed and what was found.

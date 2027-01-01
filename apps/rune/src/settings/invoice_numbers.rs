@@ -50,6 +50,8 @@ const KINDS: [Kind; 3] = [
 #[derive(Default)]
 struct Form {
     loaded: bool,
+    /// The boxes as they were read.
+    saved: [String; 4],
     prefix: TextEdit,
     digits: TextEdit,
     next: TextEdit,
@@ -85,6 +87,7 @@ fn load_part(cmd: &'static str, kind: usize) -> Part<Settings> {
         let n = v.numbering;
         s.invoice_numbers.forms[kind] = Form {
             loaded: true,
+            saved: [n.prefix.clone(), n.digits.to_string(), n.next.to_string(), n.valid_days.to_string()],
             prefix: TextEdit::new(n.prefix),
             digits: TextEdit::new(n.digits.to_string()),
             next: TextEdit::new(n.next.to_string()),
@@ -171,4 +174,9 @@ pub fn view(s: &State, p: &Pal) -> El {
         return out.child(t("Loading…", BODY, p.muted));
     }
     out.child(form(s, INVOICE, p)).child(form(s, CREDIT, p)).child(form(s, QUOTE, p))
+}
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    s.settings.invoice_numbers.forms.iter().any(|f| f.loaded && [&f.prefix, &f.digits, &f.next, &f.days].map(|e| e.text.as_str()) != f.saved.each_ref().map(String::as_str))
 }

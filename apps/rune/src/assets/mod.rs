@@ -6,9 +6,10 @@ mod import;
 
 use crate::backend::Ask;
 use crate::theme::*;
-use crate::widgets::{grid, input_box, pick};
+use crate::widgets::{input_box, pick};
 use crate::State;
 use crate::files::{self, After, Dialog};
+use crate::lists::{self, Of};
 use rune::{col, row, text_input, Cursor, El, FileDialogOptions, Key, KeyEvent, ScrollSpec, TextEdit, Tx};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -202,7 +203,7 @@ fn list(s: &mut State) {
 }
 
 /// A filter changed: the list starts from its first page.
-fn filtered(s: &mut State) {
+pub(crate) fn filtered(s: &mut State) {
     s.assets.offset = 0;
     list(s);
 }
@@ -216,7 +217,25 @@ fn detail(s: &mut State) {
     });
 }
 
+/// What a saved view keeps of the list's filters.
+pub fn view_filters(s: &State) -> Value {
+    request(&s.assets)["query"].take()
+}
+
+pub fn apply_view(s: &mut State, filters: &Value) {
+    let a = &mut s.assets;
+    a.search = TextEdit::new(filters["text"].as_str().unwrap_or_default().to_string());
+    a.client = filters["client_id"].as_i64();
+    a.kind = filters["type_id"].as_i64();
+    a.billable = filters["billable"].as_bool();
+    a.source = SOURCES.iter().find(|x| filters["source"] == x.1).map(|x| x.1);
+    a.state = ["retired", "all"].into_iter().find(|x| filters["state"] == *x).unwrap_or("active");
+    a.warranty_days = filters["warranty_days"].as_i64();
+    filtered(s);
+}
+
 pub fn load(s: &mut State) {
+    lists::load(s, Of::Assets);
     s.ask("asset_picks", json!({}), |s, picks: Picks| s.assets.picks = picks);
     list(s);
     detail(s);
@@ -224,6 +243,9 @@ pub fn load(s: &mut State) {
 }
 
 fn open(s: &mut State, id: i64) {
+    if crate::leave::unsaved(s) {
+        return crate::leave::ask(s, move |s, _| open(s, id));
+    }
     let a = &mut s.assets;
     if a.wanted != Some(id) {
         a.open = None;
@@ -242,8 +264,23 @@ fn close(s: &mut State) {
     s.error = None;
 }
 
+/// The form holds something that has not been saved.
+pub fn unsaved(s: &State) -> bool {
+    s.assets.form.as_ref().is_some_and(form::Form::changed)
+}
+
+pub fn discard(s: &mut State) {
+    s.assets.form = None;
+    s.error = None;
+}
+
 /// Escape: shuts the form, else the asset. False when neither is open.
 pub fn escape(s: &mut State) -> bool {
+    if unsaved(s) {
+        // Dropping the changes shuts the form, which is all this Escape was for.
+        crate::leave::ask(s, |_, _| {});
+        return true;
+    }
     if s.assets.import.take().is_some() {
         s.error = None;
         return true;
@@ -257,14 +294,18 @@ pub fn escape(s: &mut State) -> bool {
     was
 }
 
-fn retire(s: &mut State) {
-    let Some(d) = &s.assets.open else { return };
-    let (id, retired, name) = (d.asset.id, !d.asset.retired, d.asset.name.clone());
+fn set_retired(s: &mut State, id: i64, retired: bool, name: String) {
     s.change("set_asset_retired", json!({ "id": id, "retired": retired }), move |s, _: Value| {
         s.note = Some(format!("{name} {}.", if retired { "is retired" } else { "is active again" }));
         list(s);
         detail(s);
     });
+}
+
+fn retire(s: &mut State) {
+    let Some(d) = &s.assets.open else { return };
+    let (id, retired, name) = (d.asset.id, !d.asset.retired, d.asset.name.clone());
+    set_retired(s, id, retired, name);
 }
 
 pub fn scene(s: &mut State, ask: &Ask) -> Result<(), String> {
@@ -351,6 +392,7 @@ const SOURCES: [(&str, &str); 4] = [("Manual", "manual"), ("Level", "level"), ("
 const WARRANTIES: [(&str, i64); 4] = [("Ending in 30 days", 30), ("Ending in 60 days", 60), ("Ending in 90 days", 90), ("Ending in a year", 365)];
 
 fn filters(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
+    let tools = lists::toolbar(s, Of::Assets, layer, p);
     let a = &s.assets;
     let search = text_input(&a.search, BODY).key("asset-search").label("Search assets".to_string()).color(p.ink)
         .placeholder("Name, serial, hostname, IP or notes".to_string(), p.muted).single_line()
@@ -375,45 +417,16 @@ fn filters(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .child(filter(s, layer, "asset-source", "Source filter", "Any source", a.source, SOURCES.map(|x| (x.0.to_string(), x.1)).to_vec(), p, |a, v| a.source = v).w(120.0))
         .child(filter(s, layer, "asset-warranty", "Warranty filter", "Any warranty", a.warranty_days, WARRANTIES.map(|x| (x.0.to_string(), x.1)).to_vec(), p, |a, v| a.warranty_days = v).w(160.0))
         .child(row().key("states").gap(4.0).child(choice("active", "Active")).child(choice("retired", "Retired")).child(choice("all", "All")))
+        .child(tools)
 }
 
-struct Column {
-    name: &'static str,
-    sort: &'static str,
-    width: f32,
-    /// Stays while an asset is open beside the list.
-    narrow: bool,
-}
+/// The columns that give way while an asset is open beside the list.
+const WIDE_ONLY: [&str; 5] = ["hostname", "model", "location", "source", "last_seen"];
 
-const fn column(name: &'static str, sort: &'static str, width: f32, narrow: bool) -> Column {
-    Column { name, sort, width, narrow }
-}
-
-const COLUMNS: [Column; 11] = [
-    column("Name", "name", 140.0, true),
-    column("Client", "client", 0.0, true),
-    column("Node type", "type", 130.0, true),
-    column("Serial", "serial", 110.0, true),
-    column("Hostname", "hostname", 110.0, false),
-    column("Make and model", "model", 120.0, false),
-    column("Location", "location", 90.0, false),
-    column("Warranty", "warranty", 90.0, true),
-    column("Source", "source", 60.0, false),
-    column("Last seen", "last_seen", 90.0, false),
-    column("Active", "active", 56.0, false),
-];
-
-fn sort_by(s: &mut State, column: &'static str) {
-    let a = &mut s.assets;
-    a.descending = a.sort == column && !a.descending;
-    a.sort = column;
-    filtered(s);
-}
-
-fn cells(r: &Row, columns: &[&Column], p: &Pal) -> Vec<El> {
+fn cells(r: &Row, columns: &[&lists::Column], p: &Pal) -> Vec<El> {
     let ink = if r.retired { p.muted } else { p.ink };
     let word = |s: &str| cut(s.to_string(), BODY, ink);
-    columns.iter().map(|c| match c.sort {
+    columns.iter().map(|c| match c.key {
         "name" => {
             let id = r.id;
             row().key(format!("open-asset-{}", r.id)).h(22.0).items_center().cursor(Cursor::Pointer).focusable(true).role("button").label(format!("Open asset {}", r.name))
@@ -440,21 +453,26 @@ fn cells(r: &Row, columns: &[&Column], p: &Pal) -> Vec<El> {
     }).collect()
 }
 
+fn row_menu(s: &State, layer: &mut Vec<El>, p: &Pal) {
+    let Some(r) = lists::menu_row(s, Of::Assets).and_then(|id| s.assets.page.rows.iter().find(|r| r.id == id)) else { return };
+    let (id, retired, name) = (r.id, r.retired, r.name.clone());
+    let mut items = vec![("row-open", "Open", lists::act(move |s, _| open(s, id)))];
+    if can(s, "assets.edit") {
+        items.push(("row-retire", if retired { "Restore" } else { "Retire" }, lists::act(move |s, _| set_retired(s, id, !retired, name.clone()))));
+    }
+    lists::menu(s, layer, items, p);
+}
+
 fn table(s: &State, p: &Pal) -> El {
     let a = &s.assets;
     let narrow = a.wanted.is_some() || a.form.is_some();
-    let columns: Vec<&Column> = COLUMNS.iter().filter(|c| c.narrow || !narrow).collect();
-    let head = columns.iter().fold(row().key("head").w_full().h(28.0).min_h(28.0).px(12.0).gap(10.0).items_center().fill(p.panel).border_sides([1.0, 0.0, 1.0, 0.0], p.line), |out, c| {
-        let mark = if a.sort == c.sort { if a.descending { " ▼" } else { " ▲" } } else { "" };
-        let sort = c.sort;
-        let title = row().key(format!("sort-{sort}")).h(24.0).items_center().cursor(Cursor::Pointer).focusable(true).role("button").label(format!("Sort by {}", c.name))
-            .child(cut(format!("{}{mark}", c.name), SMALL, p.muted))
-            .on_press(move |s: &mut State| sort_by(s, sort));
-        let cell = if c.width == 0.0 { col().w(0.0).grow(1.0).shrink() } else { col().w(c.width).min_w(c.width) };
-        out.child(cell.key(sort).child(title))
+    let columns: Vec<&lists::Column> = lists::shown(s, Of::Assets).into_iter().filter(|c| !narrow || !WIDE_ONLY.contains(&c.key)).collect();
+    let head = row().key("head").w_full().h(28.0).min_h(28.0).px(12.0).gap(10.0).items_center().fill(p.panel).border_sides([1.0, 0.0, 1.0, 0.0], p.line);
+    let head = lists::header(s, Of::Assets, head, &columns, p);
+    let rows = a.page.rows.iter().map(|r| {
+        let line = row().key(format!("asset-{}", r.id)).w_full().min_h(24.0).py(2.0).gap(10.0).items_center().border_sides([0.0, 0.0, 1.0, 0.0], p.line);
+        lists::with_menu(lists::fill(line, &columns, cells(r, &columns, p)), Of::Assets, r.id)
     });
-    let widths: Vec<(&str, f32)> = columns.iter().map(|c| ("", c.width)).collect();
-    let rows = a.page.rows.iter().map(|r| (format!("asset-{}", r.id), cells(r, &columns, p))).collect();
     let none = (a.loaded && a.page.rows.is_empty()).then(|| {
         let any = !a.search.text.is_empty() || a.client.is_some() || a.kind.is_some() || a.source.is_some() || a.warranty_days.is_some() || a.billable.is_some();
         row().key("none").padding(12.0).child(t(if any { "No assets match these filters." } else { "No assets yet." }, BODY, p.muted))
@@ -476,7 +494,7 @@ fn table(s: &State, p: &Pal) -> El {
         .child(head)
         .children(files::saved(s, "assets", p))
         .child(col().key("asset-rows").w_full().grow(1.0).min_h(0.0).scroll(ScrollSpec::default())
-            .child(col().w_full().px(12.0).child(grid(&widths, rows, p)).children(none)))
+            .child(col().w_full().px(12.0).child(col().key("table").w_full().children(rows)).children(none)))
         .children(pages)
 }
 
@@ -555,24 +573,28 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .children(can(s, "action.import_assets").then(|| button("import-assets", "Import", false, p).h(28.0).help("Assets from a CSV or Excel file, and what was imported before").on_press(import::open)))
         .children(can(s, "assets.create").then(|| button("add-asset", "Add asset", true, p).h(28.0).on_press(form::new)));
     let side = side(s, p, layer);
+    row_menu(s, layer, p);
+    // A note about the list when no card is there to show it.
+    let note = side.is_none().then_some(s.note.as_deref()).flatten().map(|n| banner(n, false, p));
     let closed = side.is_none();
     col().key("assets").w_full().h_full()
         .child(head)
         .children((closed && s.error.is_some()).then(|| banner(s.error.as_deref().unwrap_or_default(), true, p)))
         .child(filters(s, p, layer))
         .child(row().key("assets-body").w_full().grow(1.0).min_h(0.0).child(table(s, p)).children(side))
+        .children(note)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::COLUMNS;
+    use crate::lists::Of;
     use psa_server::psa_store::psa_core::AssetSortColumn;
 
     /// #68: every column of the Assets page sorts, by a key the server knows.
     #[test]
     fn every_assets_page_column_sorts() {
-        for c in &COLUMNS {
-            assert!(serde_json::from_value::<AssetSortColumn>(c.sort.into()).is_ok(), "the Assets column {} sorts by {}, which the server does not know", c.name, c.sort);
+        for c in Of::Assets.catalog() {
+            assert!(serde_json::from_value::<AssetSortColumn>(c.key.into()).is_ok(), "the Assets column {} sorts by {}, which the server does not know", c.label, c.key);
         }
     }
 }

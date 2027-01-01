@@ -199,7 +199,7 @@ fn short_local(ts: Ts, now: Ts) -> String {
 }
 
 /// A `datetime-local` box's text ("2026-12-15T17:00") as local time, or the box's value for a time.
-fn parse_local_input(text: &str) -> R<Ts> {
+pub fn parse_local_input(text: &str) -> R<Ts> {
     use chrono::TimeZone;
     let t = text.trim();
     // Some web views draw the box as plain text; take a typed date alone as the end of that day.

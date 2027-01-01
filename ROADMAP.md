@@ -3,19 +3,18 @@
 Where Uan PSA CE is going. It lists direction, not dates, and the order can change.
 The detailed list of what each screen still lacks is in [docs/rune.md](docs/rune.md).
 
-## Now: finish the move to Rust and Rune
+## Now: prove the alpha
 
-The desktop app has been rebuilt in [Rune](https://github.com/anomalyco/rune). Before a first
-release:
+The desktop app has been rebuilt in [Rune](https://github.com/anomalyco/rune).
 
-- Try the builds and installers on Windows.
-- Client page: selling prepaid hours, credit expiry, node counts, logging an interaction.
+- Try PSA Sample and PSA Live further on Windows.
+- Client page: an asset's tickets, and following the RMM.
 
 ## Next
 
 - Import from Syncro.
 - Email intake with Microsoft 365 and Gmail sign-in.
-- Card payments and payment links.
+- Card payments, and payment links tried with a real Stripe account.
 - Inventory, purchase orders and a sales pipeline.
 
 ## Later

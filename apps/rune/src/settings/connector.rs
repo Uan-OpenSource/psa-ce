@@ -470,3 +470,18 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
 pub fn show_runs(s: &mut Settings) {
     s.connector.show_runs = true;
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let c = &s.settings.connector;
+    let Some(v) = &c.view else { return false };
+    let field = |f: &Field| match f.kind.as_str() {
+        "secret" => c.secrets.get(&f.key).is_some_and(|e| !e.text.is_empty()),
+        "bool" => c.values.get(&f.key).is_some_and(|x| (x == "true") != (f.value == "true")),
+        "choice" => c.values.get(&f.key).is_some_and(|x| *x != f.value),
+        _ => c.boxes.get(&f.key).is_some_and(|e| e.text != f.value),
+    };
+    // The small form for a client starts with the group's name; anything else was typed.
+    let creating = c.creating.as_ref().is_some_and(|f| !f.phone.text.is_empty() || !f.email.text.is_empty());
+    v.fields.iter().any(field) || creating
+}

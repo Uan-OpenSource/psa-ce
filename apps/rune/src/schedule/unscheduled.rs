@@ -128,8 +128,13 @@ fn search(s: &State, p: &Pal) -> El {
     row().key("search").h(28.0).px(10.0).items_center().radius(5.0).fill(p.bg).border(1.0, p.line).child(input.w(0.0).grow(1.0).shrink())
 }
 
+const HOW: &str = "Drag a ticket onto a time, or press Book. Drag a booked entry to move it, or its edge to change how long it is. A red stripe marks a clash; point at the entry or open it to see why.";
+
 fn heading(s: &State, p: &Pal) -> El {
-    t(format!("UNSCHEDULED ({})", s.schedule.view.unscheduled.len()), SMALL, p.muted).key("heading")
+    let how = row().key("how").w(18.0).h(18.0).center().role("img").label("How to book").help(HOW).child(t("ⓘ", BODY, p.muted));
+    row().key("heading").gap(4.0).items_center()
+        .child(t(format!("UNSCHEDULED ({})", s.schedule.view.unscheduled.len()), SMALL, p.muted))
+        .child(how)
 }
 
 fn hide(s: &State, p: &Pal) -> El {

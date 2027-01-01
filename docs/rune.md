@@ -47,7 +47,8 @@ data is used where it is:
 - `%APPDATA%\PSA-Live` (or `PSA_DATA`): `psa.db` and its `-wal`, `-shm` and upgrade backups.
 - `%APPDATA%\tech.psa.live`: `team.json`, `device/` (this computer's key), `server/` (the
   certificate and enrolled computers and agents, when sharing), the servers it trusts,
-  `desktop.json` (the documents folder choice), and now `rune-ui.json` (the schedule's layout).
+  `desktop.json` (the documents folder choice), and now `rune-ui.json` (the schedule's layout and the
+  columns chosen for each list).
 
 What the earlier app kept in its WebView (`%LOCALAPPDATA%\tech.psa.live`: column choices, folded
 cards, the schedule's layout, the last work type) is not carried over. A file that cannot be opened
@@ -76,29 +77,25 @@ reached" screen and Settings, Team server (with agents).
   New ticket and the Settings forms are not read again.
 - Not tried on Windows.
 
-## Still missing on first run
-There is no "Who are you" list with "Someone new", and no "You are the administrator" page leading
-to Settings, Users: the app has buttons for the people in the file and goes straight to the
-Dashboard.
+## First run and unsaved changes
+The first run asks "Who are you" (a person in the file, or "Someone new"; PSA Live has nobody to
+offer and asks for a name), then says "You are the administrator" with the way to Settings, Users.
 
-## Still missing on the ticket page and New ticket
-Ticket page:
-- A preview of the time rules for the Timer section (there is one under Log time and on an update), and the client's prepaid hours.
-- Interactions.
-- The satisfaction survey line and its follow-up ticket.
-- The client's overdue-invoice banner and the SLA escalations.
-- Ctrl+Shift+Enter to resolve and close (the button is there).
-- The header's chip for a timer running on another ticket (starting one here still stops it and
-  says so).
-- Going back to the Queue does not keep its scroll position.
+Leaving a changed asset form, a changed contract or a changed Settings page asks first: the side
+menu, search, + New, N, signing out, another asset or contract, and another Settings page. Choosing
+another row within a Settings page (a user, a template) does not ask, nor does closing the window.
 
-New ticket:
-- The client list shows the first 8 matches.
+## The lists
+The lists of clients, assets, invoices and (in Settings) users share one piece, `lists.rs`: a
+heading sorts (up, down, then the list's own order), **Columns** shows, hides and moves columns,
+and **Views** saves the filters, sort and columns under a name, which can be pinned above the list
+and shared. Saved views are kept by the server, and those made in the earlier app still open. The
+choice of columns is kept on each computer, in `rune-ui.json`. A right-click on a client, asset or
+invoice (or the menu key, or Shift+F10) opens a menu. The users list has no such menu, and it drops
+Email and Last signed in while a person is open.
 
 ## Still missing on the Schedule
 - The calendars choose a day; times are typed, as in `2026-12-29 09:30`.
-- The text shown on pointing at a block (times and clashes; the form lists the clashes), and the
-  ⓘ note on how to book.
 - A clashing day in Week does not widen: its blocks share the column.
 
 Different on purpose: pressing an unscheduled ticket opens it; a booking can also be made longer or
@@ -107,21 +104,16 @@ shorter by dragging its edge; the chosen view and day are kept on coming back fr
 ## Still missing on Clients and the client page
 A card's button opens its form: **Change billing** (schedule with its preview, tax region, payment
 terms, billing email), **Change the plan** (recurring invoices), **Record a count** (usage), and
-adding, changing and removing recurring tickets. An asset opens on the Assets screen, and **Add
-asset** starts one there for this client.
+adding, changing and removing recurring tickets. **Sell hours** (prepaid), **Set**, **Change** and
+**Clear** a credit's expiry (with its "expires in" note), **Record a count** (managed nodes, with
+the list of typed counts) and **Log interaction** (timeline). An asset opens on the Assets screen,
+and **Add asset** starts one there for this client.
 
 Still read only:
-- Selling prepaid hours; setting, changing and clearing a credit's expiry (and its "expires in"
-  note).
-- Recording node counts; the list of typed node counts.
 - An asset's tickets, and following the RMM.
 
 Not there:
-- Logging an interaction from the timeline.
-- The client list's column choice, sorting, saved views and right-click menu.
-- Coming back from a ticket or New ticket keeps the client and the search, but the page starts at
-  the top again.
-- A new client is shown, but the list is not scrolled to it.
+- The history of a credit's expiry dates and its reminder.
 
 Not seen with data: the Patch panel (the sample data has no Action1 organization).
 
@@ -132,9 +124,7 @@ and `update_contact` (Clients: edit).
 
 ## Still missing on Assets
 - The import preview draws 200 rows at a time.
-- Column choice, saved views and the right-click menu. The list is paged 200 at a time instead of
-  scrolling through all of it.
-- Being asked before unsaved changes in the form are dropped.
+- The list is paged 200 at a time instead of scrolling through all of it.
 
 Different on purpose: the asset and its form sit beside the list, which drops some columns while
 they are open.
@@ -148,20 +138,13 @@ Different on purpose: an entry in a day's card has no tooltip; "All entries" ope
 which shows the start time and work type.
 
 ## Still missing on Invoices and Money owed
-- "Make payment link": the card payments panel is read only.
-- Column choice, sorting and saved views on the list.
+Not seen with real data: the card payments panel. "Make payment link" is tested against the Stripe
+stand-in only; the sample data has no Stripe account.
 
-Not seen with data: the card payments panel (the sample data has no Stripe account).
-
-## Still missing on Contracts
-- Being asked before unsaved changes are dropped.
-
+## Contracts
 The unbilled time under a contract shows the first hundred entries; the totals count them all.
 
 ## Still missing on Accounting, Reports and the Dashboard
-Dashboard:
-- The text shown on pointing at a figure (it is what a screen reader hears).
-
 Different on purpose: a list a dashboard figure opens is scrolled into view.
 
 The Queue now takes what a dashboard figure narrows it to (a named list, a board, a priority, a
@@ -172,10 +155,7 @@ sort), each shown with its way back. It still has no status, board or priority f
   suggestion for a new client's name ask at each letter.
   A Test or Check now holds up the app's other questions until the outside service answers, as
   Email's test send does: there is one worker.
-- Being asked before unsaved changes are dropped when moving to another page.
 - The "Back to" link: the app's side menu stays beside the settings menu.
-- Users: the list's column choice and saved views; it drops Email and Last signed in while a person
-  is open.
 - Settings pages other than Team server do not read again when someone else changes something
   (they are forms; opening the page again reads it afresh).
 - Business hours: the time zone is typed, with no list to pick from; holidays and the times to try

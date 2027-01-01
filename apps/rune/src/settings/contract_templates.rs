@@ -163,3 +163,14 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
     let form = page.draft.as_ref().map(|d| editor(s, d, p, layer));
     out.child(list_card(s, list, p)).children(form)
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.contract_templates;
+    let Some(d) = &page.draft else { return false };
+    let typed = |d: &Draft| (d.name.text.clone(), d.lines.iter().map(LineDraft::json).collect::<Vec<_>>());
+    match page.list.iter().flatten().find(|v| Some(v.template.id) == d.id) {
+        Some(v) => typed(&Draft::of(v)) != typed(d),
+        None => typed(d) != (String::new(), vec![blank_line().json()]),
+    }
+}

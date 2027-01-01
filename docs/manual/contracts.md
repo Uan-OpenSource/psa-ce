@@ -32,6 +32,7 @@ Below the terms, **Unbilled time for** the contract lists the time not yet bille
 ticket, work type, hours, who it bills to and the amount. The list shows the first hundred
 entries; the totals count them all.
 
-## Not in the app yet
+## Unsaved changes
 
-Being asked before unsaved changes are dropped. See [what is missing](../rune.md#still-missing-on-contracts).
+If you leave a contract you have changed and not saved, PSA asks first: **Keep editing** or
+**Leave without saving**.

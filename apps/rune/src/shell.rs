@@ -6,6 +6,8 @@ use crate::{Screen, State};
 use rune::{Cursor, Cx, El, Key, KeyEvent, Tx, col, row};
 
 pub fn open(s: &mut State, screen: Screen) {
+    s.queue.restore |= screen == Screen::Queue && s.screen != Screen::Queue;
+    let from = s.screen;
     s.screen = screen;
     s.error = None;
     s.note = None;
@@ -16,7 +18,12 @@ pub fn open(s: &mut State, screen: Screen) {
         Screen::Dashboard => crate::dashboard::load(s),
         Screen::Queue => crate::queue::load(s),
         Screen::Schedule => crate::schedule::open(s),
-        Screen::Clients => crate::clients::load(s),
+        Screen::Clients => {
+            if matches!(from, Screen::Ticket | Screen::NewTicket) {
+                crate::clients::came_back(s);
+            }
+            crate::clients::load(s);
+        }
         Screen::Ticket => crate::ticket::load(s),
         Screen::NewTicket => crate::new_ticket::load(s),
         Screen::Assets => crate::assets::load(s),
@@ -36,13 +43,19 @@ pub fn open(s: &mut State, screen: Screen) {
 /// Keys no control took. Escape shuts a drop-down, the schedule's entry form or a client form, else leaves the ticket or the new ticket form;
 /// N starts a ticket.
 pub fn key(s: &mut State, e: &KeyEvent, tx: &mut Tx) -> bool {
-    let Some(me) = &s.me else { return false };
+    // Nothing below the question, or the page after the first run, takes keys.
+    if s.leave.is_some() {
+        return true;
+    }
+    let Some(me) = s.me.as_ref().filter(|_| !s.signin.welcome) else { return false };
     if matches!(&e.key, Key::Text(t) if t.eq_ignore_ascii_case("n")) && !tx.text_focused() && s.screen != Screen::NewTicket && me.can("tickets.create") {
-        if s.screen == Screen::Clients && crate::clients::selected(s).is_some() {
-            crate::clients::new_ticket(s, tx);
-        } else {
-            crate::new_ticket::open(s, tx);
-        }
+        crate::leave::then(s, tx, |s, tx| {
+            if s.screen == Screen::Clients && crate::clients::selected(s).is_some() {
+                crate::clients::new_ticket(s, tx);
+            } else {
+                crate::new_ticket::open(s, tx);
+            }
+        });
         return true;
     }
     if e.is_command('k') {
@@ -110,7 +123,7 @@ fn named(label: &str, words: &str, screen: Screen, now: Screen, p: &Pal) -> El {
     row().key(format!("nav-{label}")).h(28.0).px(10.0).items_center().radius(5.0).fill(if on { p.fill } else { p.panel })
         .hover(p.ink.alpha(0.08)).cursor(Cursor::Pointer).focusable(true).role("button").label(label.to_string())
         .child(cut(words.to_string(), if on { STRONG } else { BODY }, if on { p.fill_ink } else { p.ink }))
-        .on_press(move |s: &mut State| open(s, screen))
+        .on_press(move |s: &mut State, tx: &mut Tx| crate::leave::then(s, tx, move |s, _| open(s, screen)))
 }
 
 /// Turns light to dark and back, and keeps the choice with the person.
@@ -172,6 +185,7 @@ pub fn view(s: &State, me: &Me, p: &Pal, cx: &mut Cx<State>) -> El {
     };
     crate::topbar::popups(s, p, &mut layer);
     crate::picker::popup(s, p, &mut layer);
+    crate::leave::popup(s, p, &mut layer);
     // Each screen has its own name, so none takes on the state of the one before it.
     let page = col().key(format!("screen-{}", s.screen as u8)).w_full().h_full().child(page);
     row().w_full().h_full().fill(p.bg).child(menu).child(col().key("page").w(0.0).grow(1.0).shrink().h_full().child(page)).children(layer)

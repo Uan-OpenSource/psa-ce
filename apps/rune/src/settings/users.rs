@@ -3,8 +3,9 @@
 
 use super::{Settings, head, refresh_me, reload};
 use crate::backend::{Part, part};
+use crate::lists::{self, By, Of};
 use crate::theme::*;
-use crate::widgets::{card, checkbox, field, grid, input_box};
+use crate::widgets::{card, checkbox, field, input_box};
 use crate::State;
 use rune::{Cursor, El, TextEdit, Tx, col, row, text_input};
 use serde::Deserialize;
@@ -219,40 +220,66 @@ fn add_card(v: &View, a: &Add, p: &Pal) -> El {
         .child(row().key("add-row").child(button("add-user", "Add user", true, p).h(28.0).on_press(add_user)))
 }
 
-pub fn view(s: &State, p: &Pal) -> El {
+fn can_sign_in(u: &User) -> &'static str {
+    if !u.active { "Deactivated" } else if u.has_password { "Yes" } else { "No password yet" }
+}
+
+fn sorted_by(u: &User, column: &str) -> By {
+    By::Text(match column {
+        "username" => u.username.clone(),
+        "roles" => u.role_names.join(", "),
+        "signin" => can_sign_in(u).to_string(),
+        "email" => u.email.clone(),
+        "last" => u.last_sign_in_text.clone(),
+        _ => u.name.clone(),
+    })
+}
+
+fn people(s: &State, v: &View, narrow: bool, layer: &mut Vec<El>, p: &Pal) -> El {
+    let page = &s.settings.users;
+    // Email and the last sign-in give way to the person's card.
+    let columns: Vec<&lists::Column> = lists::shown(s, Of::Users).into_iter().filter(|c| !narrow || !matches!(c.key, "email" | "last")).collect();
+    let line = || row().w_full().min_h(24.0).py(2.0).gap(10.0).items_center().border_sides([0.0, 0.0, 1.0, 0.0], p.line);
+    let head = lists::header(s, Of::Users, line().key("head"), &columns, p);
+    let rows = lists::ordered(s, Of::Users, &v.users, sorted_by).into_iter().map(|u| {
+        let id = u.id;
+        let on = page.selected == Some(id);
+        let word = |w: &str| cut(w.to_string(), if on { STRONG } else { BODY }, if u.active { p.ink } else { p.muted });
+        let cells = columns.iter().map(|c| match c.key {
+            "username" => word(&u.username),
+            "roles" => word(&if u.role_names.is_empty() { "—".to_string() } else { u.role_names.join(", ") }),
+            "signin" => word(can_sign_in(u)),
+            "email" => word(if u.email.is_empty() { "—" } else { &u.email }),
+            "last" => word(&u.last_sign_in_text),
+            _ => row().key("open").h(22.0).items_center().cursor(Cursor::Pointer).focusable(true).role("button").label(format!("Person {}", u.username))
+                .child(cut(u.name.clone(), STRONG, p.accent))
+                .on_press(move |s: &mut State| select(s, id)),
+        }).collect();
+        lists::fill(line().key(format!("user-{id}")), &columns, cells)
+    });
+    let tools = lists::toolbar(s, Of::Users, layer, p);
+    card("People", p).child(tools).child(col().key("table").w_full().child(head).children(rows))
+}
+
+pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
     let page = &s.settings.users;
     let out = col().key("users").w_full().gap(10.0).child(head("Users",
         "Everyone signs in with a username and password. What they can do comes from their roles (Settings, Roles); with several roles the permissions add up. Nobody is ever deleted: deactivate people who leave, and their name stays on the work they did.", p));
     let Some(v) = &page.view else { return out.child(t("Loading…", BODY, p.muted)) };
     let open = chosen(s).filter(|_| manage(s));
-    let narrow = open.is_some();
-    let rows = v.users.iter().map(|u| {
-        let id = u.id;
-        let on = page.selected == Some(id);
-        let word = |w: &str| cut(w.to_string(), if on { STRONG } else { BODY }, if u.active { p.ink } else { p.muted });
-        let name = row().key("open").h(22.0).items_center().cursor(Cursor::Pointer).focusable(true).role("button").label(format!("Person {}", u.username))
-            .child(cut(u.name.clone(), STRONG, p.accent))
-            .on_press(move |s: &mut State| select(s, id));
-        let signin = if !u.active { "Deactivated" } else if u.has_password { "Yes" } else { "No password yet" };
-        let roles = if u.role_names.is_empty() { "—".to_string() } else { u.role_names.join(", ") };
-        let mut cells = vec![name, word(&u.username), word(&roles), word(signin)];
-        if !narrow {
-            cells.push(word(if u.email.is_empty() { "—" } else { &u.email }));
-            cells.push(word(&u.last_sign_in_text));
-        }
-        (format!("user-{id}"), cells)
-    }).collect();
-    let mut columns = vec![("Name", 150.0), ("Username", 100.0), ("Roles", 150.0), ("Can sign in", 130.0)];
-    if !narrow {
-        columns.extend([("Email", 0.0), ("Last signed in", 170.0)]);
-    } else if let Some(last) = columns.last_mut() {
-        last.1 = 0.0;
-    }
-    let people = card("People", p).child(grid(&columns, rows, p));
+    let people = people(s, v, open.is_some(), layer, p);
     out.child(row().key("people-row").w_full().gap(12.0).items_start()
             .child(col().key("people").w(0.0).grow(1.0).shrink().child(people))
             .children(open.map(|u| col().key("person").w(360.0).min_w(360.0).child(person_card(s, v, u, p)))))
         .children(manage(s).then(|| add_card(v, &page.add, p)))
         .children((!manage(s)).then(|| t("Your role can look at users but not change them.", BODY, p.muted).key("look")))
         .child(t("Sign-in decides who can do what in the app and stamps everything with who did it. It does not lock the data file: working on this computer's own file, anyone who can copy the file can read it without signing in. A team server keeps the file off the desktops.", BODY, p.muted).key("limit").wrap())
+}
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.users;
+    let changed = page.edit.as_ref().zip(chosen(s)).is_some_and(|(e, u)| e.name.text != u.name || e.email.text != u.email || e.roles != u.role_ids.iter().copied().collect());
+    let a = &page.add;
+    changed || !page.password.text.is_empty() || !a.roles.is_empty() || [&a.name, &a.username, &a.password, &a.email].iter().any(|e| !e.text.is_empty())
 }

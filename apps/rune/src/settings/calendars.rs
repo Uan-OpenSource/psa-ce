@@ -249,3 +249,12 @@ pub fn view(s: &State, p: &Pal) -> El {
     let right = page.form.as_ref().map(|f| col().key("editor").w(0.0).grow(1.0).shrink().child(editor(s, f, p)));
     out.child(row().key("calendars-row").w_full().gap(12.0).items_start().child(list_card(s, list, p)).children(right))
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.calendars;
+    let Some(f) = &page.form else { return false };
+    // A new one not yet added is unsaved as it stands.
+    let stored = page.list.iter().flatten().find(|v| Some(v.calendar.id) == f.id);
+    stored.is_none_or(|v| Form::of(v).json() != f.json()) || !page.holiday.text.trim().is_empty()
+}

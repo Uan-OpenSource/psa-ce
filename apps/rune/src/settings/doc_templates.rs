@@ -618,3 +618,9 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .child(middle)
         .child(col().key("preview").w(PAGE_WIDTH + 22.0).min_w(PAGE_WIDTH + 22.0).child(preview_card(s, e, p, layer))))
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.doc_templates;
+    !page.fresh.text.trim().is_empty() || page.open.as_ref().is_some_and(|e| e.content() != e.saved || e.rename.text != e.detail.title)
+}

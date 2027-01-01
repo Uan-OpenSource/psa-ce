@@ -176,3 +176,17 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .child(col().key("types").w(420.0).min_w(420.0).child(types))
         .children(page.edit.as_ref().map(|e| col().key("editor").w(480.0).child(editor(s, e, p, layer)))))
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.asset_types;
+    let Some(e) = &page.edit else { return false };
+    let fields: Vec<(&str, &str, bool)> = e.fields.iter().filter(|f| f.id != 0 || !f.name.text.trim().is_empty()).map(|f| (f.name.text.as_str(), f.kind.as_str(), f.retired)).collect();
+    match page.list.iter().flatten().find(|t| t.id == e.id) {
+        Some(t) => {
+            let stored: Vec<(&str, &str, bool)> = t.fields.iter().map(|f| (f.name.as_str(), f.kind.as_str(), f.retired)).collect();
+            e.name.text != t.name || e.retired != t.retired || e.billable != t.billable || fields != stored
+        }
+        None => !e.name.text.trim().is_empty() || !fields.is_empty() || e.retired || e.billable,
+    }
+}

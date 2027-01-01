@@ -192,3 +192,13 @@ pub fn view(s: &State, p: &Pal) -> El {
         .child(col().w(200.0).min_w(200.0).child(list))
         .child(col().w(0.0).grow(1.0).shrink().max_w(760.0).gap(8.0).children(buttons).child(grid_card)))
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let r = &s.settings.roles;
+    let Some(v) = &r.view else { return false };
+    match v.roles.iter().find(|x| x.id == r.selected) {
+        Some(x) => r.name.text != x.name || r.permissions != x.permissions.iter().cloned().collect(),
+        None => !r.name.text.is_empty() || !r.permissions.is_empty(),
+    }
+}

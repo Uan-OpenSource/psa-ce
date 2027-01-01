@@ -94,6 +94,17 @@ impl Ui {
         self.still();
     }
 
+    /// A right-click at a place.
+    #[track_caller]
+    pub fn right_click_at(&mut self, p: Point) {
+        Self::inside(p);
+        self.rt.pointer_move(p.0, p.1);
+        self.rt.frame(DT);
+        self.rt.secondary_down(p.0, p.1);
+        self.rt.secondary_up(p.0, p.1);
+        self.still();
+    }
+
     /// Two presses quickly, one after the other.
     pub fn double_click_at(&mut self, p: Point) {
         Self::inside(p);

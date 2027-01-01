@@ -49,7 +49,10 @@ fn the_assets_screen_changes_retires_filters_sorts_and_adds() {
     ui.click("af-save");
     let warranty = ad_ws_01(&ui).map(|a| a[4].clone());
     ui.check("a warranty that is no date is refused", warranty.is_some() && warranty == got.as_ref().map(|g| g[4].clone()), (&warranty, &got));
-    ui.press(Key::Escape); // closes the form, not the asset
+    ui.press(Key::Escape);
+    ui.check("Escape on a changed form asks first", ui.has("leave") && ui.has("asset-form"), "");
+    ui.click("leave-drop");
+    ui.check("and then closes the form, not the asset", !ui.has("asset-form") && ui.has("retire-asset"), "");
 
     ui.click("retire-asset");
     let now = ad_ws_01(&ui);

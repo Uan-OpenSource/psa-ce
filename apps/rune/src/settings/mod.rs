@@ -252,10 +252,63 @@ pub fn reload(s: &mut State) {
     let parts = parts(s);
     // An answer about another page, or another connector, is dropped.
     s.ask_parts(parts, move |s| (current(s).key == key && s.settings.connector.id == id).then_some(&mut s.settings));
+    if key == "users" {
+        crate::lists::load(s, crate::lists::Of::Users);
+    }
     // Not the server's alone: what this computer's mode is comes first.
     if key == "team" {
         team::load(s);
     }
+}
+
+/// The page shown has something typed or chosen that is not saved.
+pub fn unsaved(s: &State) -> bool {
+    match current(s).key {
+        "account" => account::unsaved(s),
+        "company" => company::unsaved(s),
+        "dashboard" => dashboard::unsaved(s),
+        "asset_types" => asset_types::unsaved(s),
+        "email" => email::unsaved(s),
+        "team" => team::unsaved(s),
+        "users" => users::unsaved(s),
+        "roles" => roles::unsaved(s),
+        "teams" => teams::unsaved(s),
+        "boards" => boards::unsaved(s),
+        "statuses" => statuses::unsaved(s),
+        "priorities" => priorities::unsaved(s),
+        "numbers" => numbers::unsaved(s),
+        "calendars" => calendars::unsaved(s),
+        "policies" => policies::unsaved(s),
+        "worktypes" => work_types::unsaved(s),
+        "canned" => canned::unsaved(s),
+        "ticket_templates" => ticket_templates::unsaved(s),
+        "time_rules" => time_rules::unsaved(s),
+        "automations" => automations::unsaved(s),
+        "surveys" => surveys::unsaved(s),
+        "cost_rates" => cost_rates::unsaved(s),
+        "services" => services::unsaved(s),
+        "chargeitems" => charge_items::unsaved(s),
+        "templates" => contract_templates::unsaved(s),
+        "doc_templates" => doc_templates::unsaved(s),
+        "tax" => tax::unsaved(s),
+        "invoicenumbers" => invoice_numbers::unsaved(s),
+        "reminders" => reminders::unsaved(s),
+        "credits" => credits::unsaved(s),
+        "node_types" => node_types::unsaved(s),
+        CONNECTOR => connector::unsaved(s),
+        // Documents saves at once; All integrations only searches.
+        _ => false,
+    }
+}
+
+/// Lets go of what was typed on the page shown.
+pub fn discard(s: &mut State) {
+    let connectors = std::mem::take(&mut s.settings.connectors);
+    let (page, id) = (s.settings.page, std::mem::take(&mut s.settings.connector.id));
+    s.settings = Settings { page, connectors, ..Default::default() };
+    s.settings.connector.id = id;
+    s.settings.account.start(s.me.as_ref());
+    s.error = None;
 }
 
 /// Opens a page afresh: what was typed on it before is gone.
@@ -282,6 +335,11 @@ fn show(s: &mut State, key: &'static str, connector: String) {
 pub fn load(s: &mut State) {
     open_page(s, "account");
     connectors(s);
+}
+
+/// The Users page: where the first run sends the administrator.
+pub fn open_users(s: &mut State) {
+    open_page(s, "users");
 }
 
 pub fn open_connector(s: &mut State, id: String) {
@@ -387,6 +445,9 @@ struct Line {
 }
 
 fn go(s: &mut State, to: To) {
+    if unsaved(s) {
+        return crate::leave::ask(s, move |s, _| go(s, to));
+    }
     match to {
         To::Page(key) => open_page(s, key),
         To::Connector(id) => open_connector(s, id),
@@ -487,7 +548,7 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         "documents" => documents::view(s, p),
         "asset_types" => asset_types::view(s, p, layer),
         "email" => email::view(s, p, layer),
-        "users" => users::view(s, p),
+        "users" => users::view(s, p, layer),
         "roles" => roles::view(s, p),
         "teams" => teams::view(s, p),
         "team" => team::view(s, p, layer),
@@ -526,4 +587,26 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .children(s.error.as_deref().map(|e| banner(e, true, p)))
         .children(s.note.as_deref().map(|n| banner(n, false, p)));
     row().key("settings").w_full().h_full().child(menu(s, p)).child(right)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// #129: the search finds every page of the menu, by its name and by each thing it lists.
+    #[test]
+    fn every_settings_page_is_found_by_the_search() {
+        let permissions = PAGES.iter().filter(|p| !p.see.is_empty()).map(|p| p.see.to_string()).collect();
+        let mut s = State { me: Some(Me { permissions, ..Default::default() }), ..Default::default() };
+        s.settings.connectors = CONNECTOR_FIELDS.iter().map(|c| (c.0.to_string(), c.0.to_string())).collect();
+        let listed = lines(&s);
+        assert_eq!(listed.len(), PAGES.len() - 1 + CONNECTOR_FIELDS.len(), "a page is not in the menu");
+        for line in listed {
+            let words: Vec<&str> = std::iter::once(line.label.as_str()).chain(line.fields.iter().copied()).collect();
+            for word in words {
+                s.settings.query = TextEdit::new(word.to_string());
+                assert!(hits(&s).iter().any(|(found, _)| found.label == line.label), "{word:?} does not find {}", line.label);
+            }
+        }
+    }
 }

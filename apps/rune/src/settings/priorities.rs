@@ -50,6 +50,7 @@ pub struct Priorities {
     loaded: bool,
     rows: Vec<Row>,
     alerts: Option<[i64; 4]>,
+    saved_alerts: Option<[i64; 4]>,
     new: TextEdit,
     /// Unset is pink.
     colour: Option<&'static str>,
@@ -80,7 +81,7 @@ pub fn parts() -> Vec<Part<Settings>> {
                 None => Row::new(x),
             }).collect();
         }),
-        part("level_priority_map", json!({}), |s: &mut Settings, v: Map| s.priorities.alerts = Some(v.ids)),
+        part("level_priority_map", json!({}), |s: &mut Settings, v: Map| (s.priorities.alerts, s.priorities.saved_alerts) = (Some(v.ids), Some(v.ids))),
     ]
 }
 
@@ -239,4 +240,10 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .child(button("add-priority", "Add priority", false, p).h(28.0).on_press(add)));
     let level = page.alerts.map(|ids| locked(alerts(s, layer, ids, p), change));
     out.child(table).children(retiring(s, layer, p)).child(locked(adding, change)).children(level)
+}
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.priorities;
+    page.rows.iter().any(|r| r.name.text != r.from.name || r.colour != r.from.colour) || !page.new.text.trim().is_empty() || page.alerts != page.saved_alerts
 }

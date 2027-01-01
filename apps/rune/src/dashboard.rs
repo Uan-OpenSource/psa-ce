@@ -204,7 +204,7 @@ pub struct Dashboard {
     /// It has just arrived and is to be scrolled to.
     pub reveal: bool,
     /// Whose timer is being stopped, and why.
-    stopping: Option<i64>,
+    pub stopping: Option<i64>,
     why: TextEdit,
     said: Option<String>,
     /// "Timers stopped by someone else" is open.
@@ -308,7 +308,7 @@ struct Fig {
     bad: bool,
     /// What the tile's link line says it opens.
     link: &'static str,
-    /// The whole sentence, for a screen reader.
+    /// The whole sentence: shown on pointing at the figure, and read to a screen reader.
     detail: String,
     open: Open,
 }
@@ -389,7 +389,7 @@ fn small() -> TextStyle {
 fn pressable(f: &Fig, p: &Pal) -> El {
     let open = f.open;
     col().key(format!("figure-{}", f.id)).w(0.0).grow(1.0).shrink().justify_center().px(8.0).radius(6.0).border(1.0, p.line).hover_fill(p.sunk)
-        .cursor(Cursor::Pointer).focusable(true).role("button").label(format!("{}: {}", f.detail, f.value))
+        .cursor(Cursor::Pointer).focusable(true).role("button").label(format!("{}: {}", f.detail, f.value)).help(f.detail.clone())
         .on_press(move |s: &mut State| follow(s, open))
 }
 

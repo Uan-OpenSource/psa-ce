@@ -34,9 +34,15 @@ pub struct Edit {
     stop_after: bool,
     conditions: Vec<Line>,
     actions: Vec<Line>,
+    /// The rule as it was opened.
+    start: Value,
 }
 
 impl Edit {
+    pub fn changed(&self) -> bool {
+        self.json() != self.start
+    }
+
     fn json(&self) -> Value {
         let conditions: Vec<Value> = self.conditions.iter().map(|c| json!({ "field": c.what, "op": c.op, "value": c.stored() })).collect();
         let actions: Vec<Value> = self.actions.iter().map(|a| json!({ "kind": a.what, "value": a.stored() })).collect();
@@ -64,14 +70,17 @@ pub fn open(s: &mut State, id: Option<i64>) {
     page.dry = None;
     page.edit = match id {
         None => Some(Edit { id: 0, name: TextEdit::default(), enabled: false, trigger: "ticket_created".to_string(), board: None, position: 0, stop_after: false,
-            conditions: Vec::new(), actions: vec![first_action("ticket_created")] }),
+            conditions: Vec::new(), actions: vec![first_action("ticket_created")], start: Value::Null }),
         Some(id) => page.view.iter().flat_map(|v| &v.rules).find(|r| r.rule.id == id).map(|r| {
             let r = &r.rule;
             Edit { id, name: TextEdit::new(r.name.clone()), enabled: r.enabled, trigger: r.trigger.clone(), board: r.board_id, position: r.position, stop_after: r.stop_after,
                 conditions: r.conditions.iter().map(|c| Line::new(&c.field, &c.op, &c.value)).collect(),
-                actions: r.actions.iter().map(|a| Line::new(&a.kind, "", &a.value)).collect() }
+                actions: r.actions.iter().map(|a| Line::new(&a.kind, "", &a.value)).collect(), start: Value::Null }
         }),
     };
+    if let Some(e) = &mut page.edit {
+        e.start = e.json();
+    }
 }
 
 fn close(s: &mut State) {

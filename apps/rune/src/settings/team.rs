@@ -290,3 +290,14 @@ pub fn scene(s: &mut Settings, ask: &Ask) -> Result<(), String> {
     t.roles = ask.get::<Roles>("roles", json!({}))?.roles;
     Ok(())
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let t = &s.settings.team;
+    // The name stays in its box once its code is made.
+    let waiting = |typed: &TextEdit, made: &Option<(String, String)>| {
+        let name = typed.text.trim();
+        !name.is_empty() && made.as_ref().is_none_or(|m| m.0 != name)
+    };
+    waiting(&t.computer, &t.computer_code) || waiting(&t.agent, &t.agent_code)
+}

@@ -3,12 +3,15 @@
 ## The sample app
 
 The first start makes a data file with invented clients, tickets and invoices. It then asks you
-to **make the first administrator**: choose one of the sample people, set the name, username and
-a password, and you are in. The other sample people get passwords in **Settings > Users**.
+to **make the first administrator**. Under **Who are you**, choose one of the sample people, or
+**Someone new** and type your name; then set a username and a password. The page **You are the
+administrator** follows: **Open Settings, Users** gives the others their passwords and roles, and
+**Go to the dashboard** leaves that for later.
 
 ## PSA Live
 
-The first start makes an empty data file and asks for your name, a username and a password.
+The first start makes an empty data file and asks for your name, a username and a password,
+then shows **You are the administrator**.
 If PSA Live finds a file it cannot open, it says why and lets you enter nothing.
 
 Then, in **Settings**:
@@ -24,7 +27,8 @@ Then, in **Settings**:
 
 At the top of the side menu are the **search box** (Ctrl+K) and **+ New**. Search looks in the
 tickets, clients, contacts, invoices, quotes and assets your role may open; press a result, or
-Enter for the first. **+ New** starts a ticket, client, quote, project or asset. Beside a date
+Enter for the first. **+ New** starts a ticket, client, contact, quote, project or asset. A new contact is for the
+client open on **Clients**, or the one last open there; the form names the client. Beside a date
 box, the small grid button opens a calendar; the date can also be typed.
 
 ## Signing out, and joining a team

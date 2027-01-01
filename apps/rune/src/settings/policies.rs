@@ -242,3 +242,13 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .child(row().key("default-row").gap(8.0).items_center().child(t("Company default", BODY, p.muted)).child(locked(default, change)))
         .child(row().key("policies-row").w_full().gap(12.0).items_start().child(left).children(right))
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.policies;
+    let Some(f) = &page.form else { return false };
+    let stored = page.view.iter().flat_map(|v| &v.policies).find(|v| Some(v.policy.id) == f.id);
+    let typed = |f: &Form| (f.name.text.clone(), f.calendar, f.targets.iter().map(|t| (t.response.text.clone(), t.resolution.text.clone())).collect::<Vec<_>>());
+    // A new one not yet added is unsaved as it stands.
+    stored.is_none_or(|v| typed(&Form::of(v)) != typed(f))
+}

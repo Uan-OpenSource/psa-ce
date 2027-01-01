@@ -41,6 +41,8 @@ pub struct Entry {
     pub ticket_ref: String,
     pub ticket_title: String,
     pub client: String,
+    /// The day and times in words.
+    pub when: String,
     /// "2026-12-29T09:00".
     pub start_input: String,
     pub end_input: String,

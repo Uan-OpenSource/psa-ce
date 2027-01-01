@@ -24,6 +24,8 @@ pub struct View {
 #[derive(Default)]
 pub struct Credits {
     loaded: bool,
+    /// The two numbers as they were read.
+    saved: (String, String),
     expire: TextEdit,
     remind: TextEdit,
     mail_ready: bool,
@@ -31,7 +33,7 @@ pub struct Credits {
 
 pub fn parts() -> Vec<Part<Settings>> {
     vec![part("credit_expiry_settings", json!({}), |s: &mut Settings, v: View| {
-        s.credits = Credits { loaded: true, expire: TextEdit::new(v.settings.expire_days.to_string()), remind: TextEdit::new(v.settings.remind_days.to_string()), mail_ready: v.mail_ready };
+        s.credits = Credits { loaded: true, saved: (v.settings.expire_days.to_string(), v.settings.remind_days.to_string()), expire: TextEdit::new(v.settings.expire_days.to_string()), remind: TextEdit::new(v.settings.remind_days.to_string()), mail_ready: v.mail_ready };
     })]
 }
 
@@ -67,4 +69,10 @@ pub fn view(s: &State, p: &Pal) -> El {
         .child(named("New credit expires after (days, 0 = never)", locked(expire, change)))
         .child(named("Remind the client this many days before (0 = none)", locked(remind, change)))
         .children(change.then(|| row().key("save-row").child(button("save-credits", "Save credit settings", true, p).h(28.0).on_press(submit)))))
+}
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let f = &s.settings.credits;
+    f.loaded && (f.expire.text.as_str(), f.remind.text.as_str()) != (f.saved.0.as_str(), f.saved.1.as_str())
 }

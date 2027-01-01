@@ -4,6 +4,27 @@ Every version has an entry, released publicly or not. The entries before 0.1.0 a
 
 ## Unreleased
 
+## 0.2.0 alpha (2027-01-01)
+
+- The app icon fills more of its tile, so it is no longer tiny on a dark taskbar.
+- The ticket page shows the time rules' verdict for a running timer, the client's prepaid hours,
+  overdue invoices and SLA escalations, interactions (and logs them), the satisfaction survey with
+  its follow-up ticket, and a timer running on another ticket. Ctrl+Shift+Enter resolves and closes.
+- The Queue keeps its scroll position when you come back, and New ticket lists every matching client.
+- The first run asks who you are, or takes someone new, and then leads to Settings, Users.
+- Leaving a changed asset, contract or Settings page asks before the changes are dropped.
+- "+ New" has "Contact", for the open client.
+- A client on Money owed opens at the oldest unpaid invoice, not at a draft.
+- Sell prepaid hours, set a credit's expiry, record node counts and log interactions from the
+  client page.
+- The lists of clients, assets, invoices and users sort, choose columns and save views; clients,
+  assets and invoices have a right-click menu. Make payment link on an invoice (Stripe, not tried
+  with a real account). Pointing at a schedule block or a dashboard figure says more.
+- The reason typed for stopping someone's timer is no longer wiped when the dashboard refreshes.
+- A refresh no longer takes the cursor out of the box being typed in on Invoices, Projects,
+  Contracts and Quotes. On an invoice, the keys went nowhere and **Record payment** could record the
+  whole balance instead of the amount typed.
+
 ## 0.1.0 alpha (2026-12-31)
 
 The first alpha of Uan PSA CE as a Rust and Rune app. Expect faults, and do not rely on it for real

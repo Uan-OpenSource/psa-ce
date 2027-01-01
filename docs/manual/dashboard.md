@@ -33,7 +33,3 @@ Each tile is a button, and some carry a caption such as **Open time**, **Open ti
 
 **Settings > Dashboard** sets when a ticket counts as stale, whether a parent ticket waits for its
 children, and when a running timer is flagged as long. See [settings](settings.md).
-
-## Not in the app yet
-
-The text shown when you point at a figure is missing. The full list is in [what is missing](../rune.md#still-missing-on-accounting-reports-and-the-dashboard).

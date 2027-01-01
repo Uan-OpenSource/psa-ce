@@ -95,6 +95,7 @@ fn save(s: &mut State) {
             Some(new) if cmd == "add_client" => {
                 s.clients.search = TextEdit::default();
                 s.clients.selected = Some(new);
+                s.clients.reveal = Some(new);
                 load(s);
             }
             _ => {
@@ -155,6 +156,11 @@ pub fn view(s: &State, kind: Kind, p: &Pal) -> Option<El> {
         Kind::Contact => vec![field!(f, p, a, "cf-a", "Contact name"), field!(f, p, b, "cf-b", "Email"), field!(f, p, c, "cf-c", "Contact phone")],
         Kind::Site => vec![field!(f, p, a, "cf-a", "Site name"), area!(f, p, b, "cf-b", "Address")],
         Kind::Notes => vec![area!(f, p, a, "cf-a", "Anything the team should know about this client")],
+    };
+    // + New > Contact can arrive here from elsewhere: a new contact names its client.
+    let title = match super::selected(s) {
+        Some(c) if kind == Kind::Contact && new => format!("{title} FOR {}", c.name.to_uppercase()),
+        _ => title.to_string(),
     };
     let buttons = row().key("buttons").w_full().gap(8.0)
         .child(button("cf-save", action, true, p).on_press(save))

@@ -24,7 +24,7 @@ fn pdf_text(b64: &str, name: &str) -> String {
     let bytes = unbase64(b64).unwrap();
     let path = std::env::temp_dir().join(format!("psa-doc-template-{}-{name}.pdf", std::process::id()));
     std::fs::write(&path, bytes).unwrap();
-    let out = std::process::Command::new("pdftotext").arg("-layout").arg(&path).arg("-").output().expect("pdftotext (poppler-utils) is needed for this test");
+    let out = std::process::Command::new("pdftotext").args(["-enc", "UTF-8", "-layout"]).arg(&path).arg("-").output().expect("pdftotext (poppler-utils) is needed for this test");
     let _ = std::fs::remove_file(&path);
     String::from_utf8(out.stdout).unwrap()
 }

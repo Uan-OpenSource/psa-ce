@@ -11,6 +11,10 @@ again to show them all. **Invoice state** narrows the list to drafts, finalized,
 or paid in the last 30 days. **Invoices of client** narrows it to one client. The arrow keys
 (or **j** and **k**) step through the list.
 
+The list can be sorted by number, client, period, state or total, and **Columns** and **Views**
+work [as on the client list](clients.md#sorting-columns-and-saved-views). Right-click an invoice
+for **Open**, **Open PDF** (once finalized) and **Only this client's invoices**.
+
 ### Making drafts
 
 **Generate for day** takes the billing period of the day typed in the box, such as `2027-01-15`.
@@ -61,15 +65,11 @@ Reminders are also sent by the server on the days set in
 [Settings > Payment reminders](settings.md), by email. Email has not been tried with a real
 mail account.
 
-A card payments panel is shown read only. The sample data has no card account, so it has not been
-seen with data.
+With the Stripe connector on, **Card payments (Stripe)** shows the payment link for the balance
+and what was paid by card. A link is made when the invoice is emailed; **Make payment link** makes
+one without emailing. This has not been tried with a real Stripe account.
 
 ## Money owed
 
 **Money owed** lists each client's balance by age: **Current**, **1–30 days**, **31–60 days**,
-**Over 60** and **Owed**. Press a client to see that client's invoices.
-
-## Not in the app yet
-
-The **Make payment link** button,
-and the list's columns and sorting. See [what is missing](../rune.md#still-missing-on-invoices-and-money-owed).
+**Over 60** and **Owed**. Press a client to see that client's invoices, with the unpaid one that has been due longest open.

@@ -158,3 +158,9 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
     // The form above the list, so it stays where it is however many rules there are.
     out.children(change.then(|| form(s, v, p, layer))).child(rules)
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let d = &s.settings.time_rules.draft;
+    d.target.is_some() || !d.min.text.trim().is_empty() || !d.visit.text.trim().is_empty() || d.note || d.round != 0 || d.nearest
+}

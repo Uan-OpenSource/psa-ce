@@ -83,7 +83,7 @@ pub fn refresh(s: &mut State) {
         return;
     }
     match s.screen {
-        Screen::Dashboard if s.dashboard.list.is_none() => crate::dashboard::load(s),
+        Screen::Dashboard if s.dashboard.list.is_none() && s.dashboard.stopping.is_none() => crate::dashboard::load(s),
         Screen::Queue => crate::queue::load(s),
         Screen::Schedule if !s.schedule.date.is_empty() => crate::schedule::load(s),
         Screen::Ticket => crate::ticket::reload(s),

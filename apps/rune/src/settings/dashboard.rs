@@ -14,13 +14,16 @@ pub struct Dashboard {
     days: TextEdit,
     parent_waits: Option<bool>,
     hours: TextEdit,
+    /// The two numbers as they were read.
+    saved_days: String,
+    saved_hours: String,
 }
 
 pub fn parts() -> Vec<Part<Settings>> {
     vec![
-        part("stale_days", json!({}), |s: &mut Settings, days: i64| s.dashboard.days = TextEdit::new(days.to_string())),
+        part("stale_days", json!({}), |s: &mut Settings, days: i64| (s.dashboard.days, s.dashboard.saved_days) = (TextEdit::new(days.to_string()), days.to_string())),
         part("parent_waits", json!({}), |s: &mut Settings, on: bool| s.dashboard.parent_waits = Some(on)),
-        part("long_timer_hours", json!({}), |s: &mut Settings, hours: i64| s.dashboard.hours = TextEdit::new(hours.to_string())),
+        part("long_timer_hours", json!({}), |s: &mut Settings, hours: i64| (s.dashboard.hours, s.dashboard.saved_hours) = (TextEdit::new(hours.to_string()), hours.to_string())),
     ]
 }
 
@@ -68,4 +71,10 @@ pub fn view(s: &State, p: &Pal) -> El {
         .child(stale)
         .children(waits)
         .child(timers)
+}
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let f = &s.settings.dashboard;
+    f.days.text.trim() != f.saved_days || f.hours.text.trim() != f.saved_hours
 }

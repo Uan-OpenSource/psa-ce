@@ -192,11 +192,33 @@ pub struct Draft {
     notice: TextEdit,
 }
 
+impl Draft {
+    /// See `widgets::carry`. Lines are matched by their place.
+    fn carry(&mut self, old: &Draft) {
+        use crate::widgets::carry;
+        carry(&old.name, &mut self.name);
+        carry(&old.start, &mut self.start);
+        carry(&old.end, &mut self.end);
+        carry(&old.term, &mut self.term);
+        carry(&old.notice, &mut self.notice);
+        for (old, new) in old.lines.iter().zip(&mut self.lines) {
+            new.carry(old);
+        }
+        for (old, new) in old.products.iter().zip(&mut self.products) {
+            carry(&old.description, &mut new.description);
+            carry(&old.quantity, &mut new.quantity);
+            carry(&old.price, &mut new.price);
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Page {
     pub view: Option<View>,
     pub draft: Option<Draft>,
     pub editing: bool,
+    /// A new contract as it started.
+    start: Value,
     end_on: TextEdit,
     template_name: TextEdit,
     services: Vec<ServiceView>,
@@ -255,9 +277,15 @@ pub fn choices(s: &mut State) {
 }
 
 fn shown(p: &mut Page, v: View) {
-    p.draft = Some(draft_of(&v));
+    let mut draft = draft_of(&v);
+    if let Some(old) = p.draft.as_ref().filter(|old| old.id == draft.id) {
+        draft.carry(old);
+    }
+    p.draft = Some(draft);
     p.editing = false;
-    p.end_on = text(v.contract.end_on.as_deref().unwrap_or_default());
+    let mut end_on = text(v.contract.end_on.as_deref().unwrap_or_default());
+    crate::widgets::carry(&p.end_on, &mut end_on);
+    p.end_on = end_on;
     p.view = Some(v);
 }
 
@@ -319,11 +347,15 @@ pub fn scene(s: &mut State, ask: &Ask) -> Result<(), String> {
 }
 
 pub fn new(s: &mut State, tx: &mut Tx) {
+    if crate::leave::unsaved(s) {
+        return crate::leave::ask(s, new);
+    }
     let v = &mut s.contracts;
     let client = v.client.or(v.clients.first().map(|c| c.id)).unwrap_or(0);
     v.selected = None;
     forget(&mut v.page);
     v.page.draft = Some(Draft { client, lines: vec![blank_line()], renewal_kind: "ends".into(), term: text("12"), notice: text("30"), ..Default::default() });
+    v.page.start = v.page.draft.as_ref().map_or(Value::Null, form_of);
     v.page.editing = true;
     s.error = None;
     s.note = None;
@@ -349,17 +381,50 @@ fn act(s: &mut State, cmd: &'static str, args: Value, said: String, done: impl F
     });
 }
 
+/// The draft as `save_contract` takes it.
+fn form_of(d: &Draft) -> Value {
+    let lines: Vec<Value> = d.lines.iter().map(LineDraft::json).collect();
+    let products: Vec<Value> = d.products.iter().map(|p| json!({ "id": p.id, "item_id": p.item, "description": p.description.text, "quantity": p.quantity.text, "price": p.price.text })).collect();
+    json!({
+        "id": d.id, "client_id": d.client, "name": d.name.text, "start_on": d.start.text, "end_on": d.end.text, "lines": lines, "products": products,
+        "renewal": { "kind": d.renewal_kind, "term_months": whole(&d.term), "notice_days": whole(&d.notice) },
+    })
+}
+
+/// Something on the contract page differs from what is stored, so leaving would lose it. Being in
+/// edit with nothing changed is not that (see `unsaved`, which guards reading again).
+pub fn changed(s: &State) -> bool {
+    let p = &s.contracts.page;
+    let end_on = p.view.as_ref().is_some_and(|v| p.end_on.text != v.contract.end_on.as_deref().unwrap_or_default());
+    let draft = p.editing && p.draft.as_ref().is_some_and(|d| match (d.id, &p.view) {
+        (None, _) => form_of(d) != p.start,
+        (Some(_), Some(v)) => form_of(d) != form_of(&draft_of(v)),
+        (Some(_), None) => false,
+    });
+    end_on || draft || !p.template_name.text.trim().is_empty()
+}
+
+/// Puts the contract page back as stored.
+pub fn discard(s: &mut State) {
+    let p = &mut s.contracts.page;
+    s.error = None;
+    match &p.view {
+        Some(v) if p.draft.as_ref().is_some_and(|d| d.id.is_some()) => {
+            p.draft = Some(draft_of(v));
+            p.end_on = text(v.contract.end_on.as_deref().unwrap_or_default());
+            p.template_name = TextEdit::default();
+            p.editing = false;
+        }
+        _ => forget(p),
+    }
+}
+
 pub fn save(s: &mut State) {
     if !editing(s) {
         return;
     }
     let Some(d) = &s.contracts.page.draft else { return };
-    let lines: Vec<Value> = d.lines.iter().map(LineDraft::json).collect();
-    let products: Vec<Value> = d.products.iter().map(|p| json!({ "id": p.id, "item_id": p.item, "description": p.description.text, "quantity": p.quantity.text, "price": p.price.text })).collect();
-    let form = json!({
-        "id": d.id, "client_id": d.client, "name": d.name.text, "start_on": d.start.text, "end_on": d.end.text, "lines": lines, "products": products,
-        "renewal": { "kind": d.renewal_kind, "term_months": whole(&d.term), "notice_days": whole(&d.notice) },
-    });
+    let form = form_of(d);
     let said = if d.id.is_some() { "Contract saved." } else { "Contract added." };
     act(s, "save_contract", json!({ "form": form }), said.to_string(), |s, id| {
         s.contracts.selected = id.as_i64();

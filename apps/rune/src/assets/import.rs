@@ -160,6 +160,9 @@ fn preview(s: &mut State) {
 }
 
 pub fn open(s: &mut State) {
+    if crate::leave::unsaved(s) {
+        return crate::leave::ask(s, |s, _| open(s));
+    }
     s.assets.import = Some(Import::default());
     s.assets.wanted = None;
     s.assets.open = None;

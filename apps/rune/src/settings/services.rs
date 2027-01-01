@@ -197,3 +197,9 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
     // Adding sits above the list, so it stays where it is however long the list is.
     out.child(locked(adding, change)).child(table)
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.services;
+    page.rows.iter().any(Row::changed) || !page.name.text.trim().is_empty() || !page.rate.text.trim().is_empty()
+}

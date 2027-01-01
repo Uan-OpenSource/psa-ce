@@ -1,10 +1,11 @@
-//! What the client is billed by and what they have with us, read only: billing schedule, tax and
-//! payment terms, prepaid hours, credit, recurring invoices, usage counts and managed nodes.
+//! What the client is billed by and what they have with us: billing schedule, tax and payment
+//! terms, prepaid hours, credit, recurring invoices, usage counts and managed nodes. The forms
+//! that change them are in `edit`.
 
 use super::{Part, can, edit, part};
 use crate::State;
 use crate::theme::*;
-use crate::widgets::{card, empty, table};
+use crate::widgets::{card, empty, grid, table};
 use rune::{El, col};
 use serde::Deserialize;
 use serde_json::json;
@@ -87,7 +88,13 @@ pub struct Prepaid {
 
 #[derive(Deserialize, Clone)]
 pub struct CreditEntry {
+    pub id: i64,
     pub document: String,
+    /// What is left of credit that was made, in cents, and the day it lasts until.
+    #[serde(default)]
+    pub left: i64,
+    #[serde(default)]
+    pub expires_on: Option<String>,
 }
 
 #[derive(Deserialize, Clone)]
@@ -99,6 +106,9 @@ pub struct CreditRow {
     pub made: bool,
     pub left: String,
     pub expires: String,
+    /// "", "soon", "lapsed" (the date has passed) or "expired" (written off).
+    pub expiry_state: String,
+    pub days_left: Option<i64>,
 }
 
 #[derive(Deserialize, Clone)]
@@ -193,6 +203,27 @@ pub struct NodeChange {
 }
 
 #[derive(Deserialize, Clone)]
+pub struct NodeType {
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Deserialize, Clone)]
+pub struct Units {
+    pub units: i64,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone)]
+pub struct TypedCount {
+    pub count: Units,
+    pub type_name: String,
+    pub month_text: String,
+    pub by: String,
+    pub when: String,
+}
+
+#[derive(Deserialize, Clone)]
 pub struct NodeLine {
     pub line_id: i64,
     pub contract: String,
@@ -204,6 +235,11 @@ pub struct NodeLine {
     pub billed_to: String,
     pub bills: Vec<NodeBillRow>,
     pub changes: Vec<NodeChange>,
+    pub next_month: String,
+    /// Node types a count can be typed for.
+    pub types: Vec<NodeType>,
+    /// The typed counts, newest first.
+    pub counts: Vec<TypedCount>,
 }
 
 #[derive(Default)]
@@ -269,32 +305,58 @@ fn billing(s: &State, m: &Money, p: &Pal, layer: &mut Vec<El>) -> Option<El> {
         .children(edit::billing(s, m, p, layer)))
 }
 
-fn prepaid(m: &Money, p: &Pal) -> Option<El> {
+fn prepaid(s: &State, m: &Money, p: &Pal) -> Option<El> {
     let v = m.prepaid.as_ref()?;
-    let Some(v) = v else { return Some(card("Prepaid hours", p).child(empty("None bought yet.", p))) };
+    let Some(v) = v else {
+        return Some(card("Prepaid hours", p).child(empty("None bought yet.", p)).children(edit::sell(s, p)));
+    };
     let months = v.statement.iter().map(|r| vec![r.month.clone(), r.bought.clone(), r.used.clone(), r.balance.clone()]).collect();
     Some(card("Prepaid hours", p)
         .child(t(v.balance.clone(), STRONG, p.ink).key("balance"))
         .children((!v.alert_text.is_empty()).then(|| banner(&v.alert_text, false, p)))
+        .children(edit::sell(s, p))
         .child(table(&[("Month", 0.0), ("Bought", 120.0), ("Used", 120.0), ("Balance", 120.0)], months, p)))
 }
 
-fn credit(m: &Money, p: &Pal) -> Option<El> {
+/// How long a dated credit still has, or that it is over.
+fn expiry_note(r: &CreditRow) -> Option<String> {
+    if r.expires.is_empty() {
+        return None;
+    }
+    match (r.expiry_state.as_str(), r.days_left) {
+        ("expired", _) => Some("Expired".into()),
+        ("lapsed", _) => Some("Expired (written off at the next check)".into()),
+        (_, Some(0)) => Some("Expires today (last day)".into()),
+        (_, Some(1)) => Some("Expires in 1 day".into()),
+        (_, Some(n)) => Some(format!("Expires in {n} days")),
+        _ => None,
+    }
+}
+
+fn credit_row(s: &State, r: &CreditRow, p: &Pal) -> (String, Vec<El>) {
+    let mut left = if r.made { format!("Left {}", r.left) } else { String::new() };
+    if r.made && !r.expires.is_empty() {
+        left = format!("{left}, until {}", r.expires);
+    }
+    let last = col().w_full().gap(2.0)
+        .child(words(left, p))
+        .children(expiry_note(r).map(|x| t(x, if r.expiry_state.is_empty() { BODY } else { STRONG }, p.ink).key("expires-in").wrap()))
+        .children(edit::expiry_buttons(s, r, p));
+    let cells = [r.date.clone(), r.what.clone(), r.entry.document.clone(), r.amount.clone()];
+    (format!("credit-{}", r.entry.id), cells.into_iter().map(|x| words(x, p)).chain([last]).collect())
+}
+
+fn credit(s: &State, m: &Money, p: &Pal) -> Option<El> {
     let v = m.credit.as_ref()?;
-    let rows: Vec<Vec<String>> = v.rows.iter().map(|r| {
-        let mut left = if r.made { format!("Left {}", r.left) } else { String::new() };
-        if r.made && !r.expires.is_empty() {
-            left = format!("{left}, until {}", r.expires);
-        }
-        vec![r.date.clone(), r.what.clone(), r.entry.document.clone(), r.amount.clone(), left]
-    }).collect();
-    let none = rows.is_empty();
+    let none = v.rows.is_empty();
     let expired = (!v.expired_total.is_empty()).then(|| empty(&format!("{} has expired.", v.expired_total), p).key("expired"));
+    let rows = v.rows.iter().map(|r| credit_row(s, r, p)).collect();
     Some(card("Credit on account", p)
         .child(t(v.balance.clone(), STRONG, p.ink).key("balance"))
         .children(expired)
         .children(none.then(|| empty("No credit yet. Overpayments and credit notes on paid invoices land here.", p)))
-        .children((!none).then(|| table(&[("Date", 100.0), ("What", 0.0), ("Document", 110.0), ("Amount", 90.0), ("", 220.0)], rows, p))))
+        .children((!none).then(|| grid(&[("Date", 100.0), ("What", 0.0), ("Document", 110.0), ("Amount", 90.0), ("", 220.0)], rows, p)))
+        .children(edit::expiry_form(s, p)))
 }
 
 fn recurring(s: &State, m: &Money, p: &Pal) -> Option<El> {
@@ -334,7 +396,7 @@ fn usage(s: &State, m: &Money, p: &Pal) -> Option<El> {
     Some(card("Usage counts", p).children(lines))
 }
 
-fn nodes(m: &Money, p: &Pal) -> Option<El> {
+fn nodes(s: &State, m: &Money, p: &Pal, layer: &mut Vec<El>) -> Option<El> {
     if m.nodes.is_empty() {
         return None;
     }
@@ -356,11 +418,18 @@ fn nodes(m: &Money, p: &Pal) -> Option<El> {
             .child(empty(&l.counted_text, p))
             .child(table(&[("Node type", 160.0), ("Assets", 60.0), ("Billed", 60.0), ("Rate", 90.0), ("Amount", 90.0), ("Note", 0.0)], bills, p))
             .child(col().key("changes").w_full().gap(2.0).children(changes))
+            .children(edit::node_count(s, l, p, layer))
+            .children((!l.counts.is_empty()).then(|| {
+                let typed = l.counts.iter().map(|c| vec![c.month_text.clone(), c.type_name.clone(), c.count.units.to_string(), c.count.note.clone(), c.by.clone(), c.when.clone()]).collect();
+                col().key("typed").w_full().gap(2.0)
+                    .child(t("Typed counts", SMALL, p.muted))
+                    .child(table(&[("Month", 120.0), ("Node type", 130.0), ("Count", 60.0), ("Note", 0.0), ("By", 110.0), ("When", 90.0)], typed, p))
+            }))
     });
     Some(card("Managed nodes", p).children(lines))
 }
 
 pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> Vec<El> {
     let m = &s.clients.page.money;
-    [billing(s, m, p, layer), prepaid(m, p), credit(m, p), recurring(s, m, p), usage(s, m, p), nodes(m, p)].into_iter().flatten().collect()
+    [billing(s, m, p, layer), prepaid(s, m, p), credit(s, m, p), recurring(s, m, p), usage(s, m, p), nodes(s, m, p, layer)].into_iter().flatten().collect()
 }

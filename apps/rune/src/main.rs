@@ -14,6 +14,8 @@ mod data;
 mod edition;
 mod files;
 mod invoices;
+mod leave;
+mod lists;
 mod logo;
 mod mailto;
 mod owed;
@@ -76,6 +78,8 @@ pub struct State {
     /// Where the data is, and joining a team server.
     pub team: team::Team,
     pub queue: queue::Queue,
+    /// Columns, sorting, saved views and row menus of the lists.
+    pub views: lists::Views,
     pub schedule: schedule::Schedule,
     pub ticket: ticket::TicketPage,
     pub lists: ticket::Lists,
@@ -101,6 +105,8 @@ pub struct State {
     pub work_type: Option<i64>,
     /// Which drop-down is open.
     pub menu: Option<String>,
+    /// Going somewhere that would drop unsaved changes, until the person says.
+    pub leave: Option<leave::Go>,
     /// A change has been sent and its answer is not back, so it is not sent twice.
     pub saving: bool,
 }
@@ -109,6 +115,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
     let p = theme::pal(if s.system_theme { !cx.system_dark() } else { s.light });
     match &s.me {
         None => team::signin_view(s, &p),
+        Some(me) if s.signin.welcome => signin::welcome_view(s, me, &p),
         Some(me) => shell::view(s, me, &p, cx),
     }
 }
@@ -119,6 +126,7 @@ fn setup(s: &mut State, waker: Waker) {
         s.backend = Some(backend::Backend::open(waker));
         team::start(s);
         schedule::start(s);
+        lists::start(s);
     }
 }
 
@@ -142,6 +150,7 @@ fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
         tx.scroll_into_view("dash-list");
     }
     settings::team::tick(s, tx);
+    clients::tick(s, tx);
     ticket::tick(s, tx) || changed
 }
 

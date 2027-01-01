@@ -92,3 +92,10 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .child(email)
         .child(password)
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let a = &s.settings.account;
+    let email = s.me.as_ref().map_or("", |m| m.email.as_str());
+    a.email.text.trim() != email || [&a.old, &a.next, &a.again].iter().any(|e| !e.text.is_empty())
+}

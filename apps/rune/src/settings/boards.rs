@@ -390,3 +390,15 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
     let right = page.edit.as_ref().map(|e| col().key("editor").w(0.0).grow(1.0).shrink().child(editor(s, e, p, layer)));
     out.child(row().key("boards-row").w_full().gap(12.0).items_start().child(left).children(right))
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let b = &s.settings.boards;
+    let board = b.edit.as_ref().is_some_and(|e| e.name.text.trim() != e.from.name || e.priority != e.from.default_priority_id || e.tech != e.from.default_tech_id);
+    let manager = b.manager.as_ref().is_some_and(|m| {
+        let stored = m.from.as_ref();
+        m.manager != stored.and_then(|x| x.manager_id) || m.email.text.trim() != stored.map_or("", |x| x.email.as_str())
+    });
+    let renamed = b.names.values().any(|(from, typed)| typed.text.trim() != from);
+    board || manager || renamed || !b.new_board.text.trim().is_empty() || !b.new_category.text.trim().is_empty()
+}

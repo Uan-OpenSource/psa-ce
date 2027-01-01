@@ -1110,7 +1110,7 @@ dependencies = [
 
 [[package]]
 name = "psa-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dirs",
  "embed-resource",
@@ -1125,14 +1125,14 @@ dependencies = [
 
 [[package]]
 name = "psa-auth"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "argon2",
 ]
 
 [[package]]
 name = "psa-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -1142,7 +1142,7 @@ dependencies = [
 
 [[package]]
 name = "psa-files"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dirs",
  "psa-server",
@@ -1152,7 +1152,7 @@ dependencies = [
 
 [[package]]
 name = "psa-pdf"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "miniz_oxide 0.9.1",
  "png",
@@ -1161,7 +1161,7 @@ dependencies = [
 
 [[package]]
 name = "psa-server"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "calamine",
  "chrono",
@@ -1182,14 +1182,14 @@ dependencies = [
 
 [[package]]
 name = "psa-standin"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "psa-store"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dirs",
  "psa-auth",

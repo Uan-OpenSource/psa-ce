@@ -39,6 +39,12 @@ fn a_client_on_money_owed_opens_their_invoices() {
     }
     let paid_by_them = |ui: &Ui| ui.one(&format!("SELECT count(*) FROM payments p JOIN payment_allocations a ON a.payment_id = p.id JOIN invoices i ON i.id = a.invoice_id WHERE i.client_id = {theirs}")).and_then(|n| n.parse::<i64>().ok()).unwrap_or(-1);
     let had = paid_by_them(&ui);
+    // Their oldest unpaid finalized invoice is the one open, not a draft.
+    let unpaid: Vec<String> = super::invoices::open_invoices(&ui).iter().map(|i| i.to_string()).collect();
+    let oldest = ui.rows(&format!("SELECT id FROM invoices WHERE client_id = {theirs} AND state = 'finalized' ORDER BY due_on, id"))
+        .into_iter().map(|r| r[0].clone()).find(|id| unpaid.contains(id)).expect("an unpaid invoice");
+    let open = ui.rt.state.invoices.selected.map(|id| id.to_string());
+    ui.check("the oldest unpaid invoice is open, ready for its payment", open.as_ref() == Some(&oldest) && ui.shows("Record payment"), (&open, &oldest));
     ui.click("record-payment");
     let now = paid_by_them(&ui);
     ui.check("a client on Money owed opens their invoices", now == had + 1, format!("{had} -> {now}"));

@@ -43,7 +43,7 @@ fn read_back(bytes: &[u8], name: &str) -> String {
     assert!(Command::new("pdftotext").arg("-v").output().is_ok(), "pdftotext (poppler-utils) is needed for this test");
     let path = std::env::temp_dir().join(format!("psa-pdf-{}-{name}.pdf", std::process::id()));
     std::fs::write(&path, bytes).unwrap();
-    let out = Command::new("pdftotext").arg("-layout").arg(&path).arg("-").output().unwrap();
+    let out = Command::new("pdftotext").args(["-enc", "UTF-8", "-layout"]).arg(&path).arg("-").output().unwrap();
     let _ = std::fs::remove_file(&path);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     String::from_utf8(out.stdout).unwrap()

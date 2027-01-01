@@ -55,6 +55,19 @@ fn text(s: &str) -> TextEdit {
 }
 
 impl LineDraft {
+    /// See `widgets::carry`.
+    pub fn carry(&mut self, old: &LineDraft) {
+        use crate::widgets::carry;
+        carry(&old.description, &mut self.description);
+        carry(&old.rate, &mut self.rate);
+        carry(&old.quantity, &mut self.quantity);
+        for (id, new) in &mut self.node_rates {
+            if let Some((_, old)) = old.node_rates.iter().find(|(other, _)| other == id) {
+                carry(old, new);
+            }
+        }
+    }
+
     pub fn of(l: &LineView) -> LineDraft {
         line_draft(&LineForm {
             id: Some(l.line.id),

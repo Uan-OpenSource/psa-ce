@@ -53,6 +53,8 @@ pub struct LogRow {
 #[derive(Default)]
 pub struct Email {
     loaded: bool,
+    /// The boxes as they were read.
+    saved: Vec<String>,
     host: TextEdit,
     port: TextEdit,
     security: String,
@@ -65,6 +67,13 @@ pub struct Email {
     reply_to: TextEdit,
     test_to: TextEdit,
     log: Vec<LogRow>,
+}
+
+impl Email {
+    fn typed(&self) -> Vec<String> {
+        let texts = [&self.host, &self.port, &self.username, &self.password, &self.from_address, &self.from_name, &self.reply_to];
+        texts.iter().map(|e| e.text.clone()).chain([self.security.clone()]).collect()
+    }
 }
 
 pub fn parts() -> Vec<Part<Settings>> {
@@ -83,6 +92,7 @@ pub fn parts() -> Vec<Part<Settings>> {
             f.from_address = TextEdit::new(c.from_address);
             f.from_name = TextEdit::new(c.from_name);
             f.reply_to = TextEdit::new(c.reply_to);
+            f.saved = f.typed();
         }),
         part("mail_log", json!({}), |s: &mut Settings, log: Vec<LogRow>| s.email.log = log),
     ]
@@ -165,4 +175,10 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .children(f.log.is_empty().then(|| empty("Nothing sent yet.", p)))
         .children((!f.log.is_empty()).then(|| grid(&[("When", 120.0), ("What", 110.0), ("To", 170.0), ("Subject", 220.0), ("State", 0.0)], rows, p)));
     out.child(col().key("server").w(520.0).child(server)).children(tester.map(|t| col().key("tester").w(520.0).child(t))).child(log)
+}
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let f = &s.settings.email;
+    f.loaded && f.typed() != f.saved
 }

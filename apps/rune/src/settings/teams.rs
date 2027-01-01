@@ -170,3 +170,9 @@ pub fn view(s: &State, p: &Pal) -> El {
         .children(page.cards.is_empty().then(|| t("No teams yet.", BODY, p.muted).key("none")))
         .children(page.cards.iter().map(|c| team_card(page, c, change, p)))
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.teams;
+    !page.new.text.trim().is_empty() || page.cards.iter().any(|c| c.renamed() || c.moved())
+}

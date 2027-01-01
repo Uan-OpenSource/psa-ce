@@ -20,6 +20,8 @@ pub struct Stored {
 #[derive(Default)]
 pub struct Surveys {
     loaded: bool,
+    /// As it was read.
+    saved: (bool, String, i64),
     enabled: bool,
     days: TextEdit,
     low: i64,
@@ -27,7 +29,7 @@ pub struct Surveys {
 
 pub fn parts() -> Vec<Part<Settings>> {
     vec![part("survey_settings", json!({}), |s: &mut Settings, v: Stored| {
-        s.surveys = Surveys { loaded: true, enabled: v.enabled, days: TextEdit::new(v.throttle_days.to_string()), low: v.low_score };
+        s.surveys = Surveys { loaded: true, saved: (v.enabled, v.throttle_days.to_string(), v.low_score), enabled: v.enabled, days: TextEdit::new(v.throttle_days.to_string()), low: v.low_score };
     })]
 }
 
@@ -63,4 +65,10 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .child(row().key("low").gap(6.0).items_center().child(t("A score of", BODY, p.ink)).child(locked(low, change)).child(t("or under opens a follow-up ticket for the board's manager", BODY, p.ink)))
         .children(change.then(|| row().key("save-row").child(button("save-surveys", "Save survey settings", true, p).h(28.0).on_press(submit))));
     out.child(rules)
+}
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let f = &s.settings.surveys;
+    f.loaded && (f.enabled, f.days.text.as_str(), f.low) != (f.saved.0, f.saved.1.as_str(), f.saved.2)
 }

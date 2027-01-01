@@ -91,10 +91,15 @@ pub fn block(e: &Entry, w: f32, h: f32, edge: Option<Edge>, movable: bool, p: &P
     for c in &e.conflicts {
         said = format!("{said}. {c}");
     }
+    // Shown on pointing at the block: all of it, however small the block is.
+    let of = if e.ticket_ref.is_empty() { &e.kind_label } else { &e.ticket_ref };
+    let of = if e.client.is_empty() { of.clone() } else { format!("{of} · {}", e.client) };
+    let mut help = vec![title.clone(), of, e.when.clone()];
+    help.extend(e.conflicts.iter().map(|c| format!("⚠ {c}")));
     let id = e.entry.id;
     let mut out = col().w(w).h(h).pl(8.0).pr(4.0).py(1.0).radius(5.0).clip_x().clip_y().fill(bg)
         .border_sides([0.0, 0.0, 0.0, if clash { 6.0 } else { 3.0 }], if clash { p.bad } else { side })
-        .cursor(Cursor::Pointer).focusable(true).role("button").label(said).on_press(move |s: &mut State| form::edit(s, id))
+        .cursor(Cursor::Pointer).focusable(true).role("button").label(said).help(help.join("\n")).on_press(move |s: &mut State| form::edit(s, id))
         .child(t(title.clone(), STRONG, p.ink).wrap().max_lines(lines))
         .child(cut(under, BODY, p.muted));
     if movable {

@@ -4,7 +4,7 @@ use super::{Detail, act, charges};
 use crate::State;
 use crate::theme::*;
 use crate::widgets::{input_box, pick};
-use rune::{El, TextEdit, Tx, auto_grow, col, row, text_input};
+use rune::{El, Key, KeyEvent, TextEdit, Tx, auto_grow, col, row, text_input};
 use serde_json::{Value, json};
 
 fn visibility(s: &State) -> &'static str {
@@ -45,6 +45,17 @@ fn resolve(s: &mut State) {
     act(s, "resolve_and_close", args, |s, _: Value| clear(s));
 }
 
+/// Ctrl+Shift+Enter in the note resolves and closes, with the note as the closing one.
+fn note_key(s: &mut State, e: &KeyEvent, _: &mut Tx) -> bool {
+    if e.key != Key::Enter || !e.mods.cmd || !e.mods.shift {
+        return false;
+    }
+    if s.ticket.detail.as_ref().is_some_and(|d| d.can_resolve_close) {
+        resolve(s);
+    }
+    true
+}
+
 /// None for a person who may only look, and for a merged ticket, which is read-only.
 pub fn view(s: &State, d: &Detail, p: &Pal, layer: &mut Vec<El>) -> Option<El> {
     let me = s.me.as_ref()?;
@@ -65,7 +76,8 @@ pub fn view(s: &State, d: &Detail, p: &Pal, layer: &mut Vec<El>) -> Option<El> {
     let note = text_input(&page.note, BODY).key("note").label("Note".to_string()).color(p.ink)
         .placeholder("Write the update (Ctrl+Enter adds it)".to_string(), p.muted)
         .w_full().min_h(56.0).return_inserts_newline(true)
-        .on_edit(|s: &mut State| &mut s.ticket.note).on_submit(|s: &mut State, _: &mut Tx| submit(s));
+        .on_edit(|s: &mut State| &mut s.ticket.note).on_submit(|s: &mut State, _: &mut Tx| submit(s))
+        .on_input_key(note_key);
     let note = col().w_full().px(8.0).py(6.0).radius(5.0).fill(p.bg).border(1.0, p.line).child(auto_grow(note, 3, 7));
 
     let mut top = row().w_full().gap(8.0).items_center().child(kind.w(170.0));

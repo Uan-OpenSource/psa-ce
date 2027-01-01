@@ -1,7 +1,7 @@
 //! The right column: the timer and Log time first, where they never move, then status, priority
 //! and assignee, all there without scrolling; then the details.
 
-use super::{Detail, TicketPage, WorkType, act, charges, checklists, edit, links};
+use super::{Detail, TicketPage, WorkType, act, around, charges, checklists, edit, links};
 use crate::State;
 use crate::files::{self, After};
 use crate::theme::*;
@@ -29,7 +29,7 @@ fn work_types(s: &State) -> Vec<(String, i64)> {
 }
 
 /// "1:02:03".
-fn hms(secs: i64) -> String {
+pub(super) fn hms(secs: i64) -> String {
     let secs = secs.max(0);
     format!("{}:{:02}:{:02}", secs / 3600, secs % 3600 / 60, secs % 60)
 }
@@ -74,7 +74,7 @@ fn timer(s: &State, d: &Detail, p: &Pal, layer: &mut Vec<El>) -> El {
                 .child(button("timer-start", "Start timer", true, p).h(28.0).on_press(start_timer))
         }
     };
-    section(p).child(heading("Timer", p)).child(line)
+    section(p).child(heading("Timer", p)).child(line).children(charges::timer_preview(s, p))
 }
 
 fn log(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
@@ -153,7 +153,8 @@ fn details(s: &State, d: &Detail, p: &Pal, layer: &mut Vec<El>) -> El {
     let out = section(p)
         .child(heading("Details", p))
         .child(fact("Client", words(format!("{}  {}", d.client.name, d.client.phone), p), p))
-        .child(fact("Contact", words(contact.unwrap_or_else(|| "None".into()), p), p));
+        .child(fact("Contact", words(contact.unwrap_or_else(|| "None".into()), p), p))
+        .children(survey(d, p));
     if may_edit(s, d) {
         return out.children(edit::rows(s, d, p, layer)).child(fact("Created", words(d.created.clone(), p), p));
     }
@@ -164,13 +165,21 @@ fn details(s: &State, d: &Detail, p: &Pal, layer: &mut Vec<El>) -> El {
         .child(fact("Created", words(d.created.clone(), p), p))
 }
 
+/// The satisfaction survey, with the ticket opened after a low score.
+fn survey(d: &Detail, p: &Pal) -> Option<El> {
+    let follow = d.survey_follow_up.map(|id| {
+        row().key("follow-up-line").child(button("follow-up", "Follow-up", false, p).h(22.0).label("Open the follow-up ticket".to_string()).on_press(move |s: &mut State| super::open(s, id)))
+    });
+    (!d.survey.is_empty()).then(|| fact("Satisfaction", col().w_full().gap(4.0).child(words(d.survey.clone(), p).key("survey")).children(follow), p))
+}
+
 fn people(s: &State, d: &Detail, p: &Pal, layer: &mut Vec<El>) -> El {
     section(p).child(heading("Team and watchers", p)).children(edit::people(s, d, may_edit(s, d), p, layer))
 }
 
 fn charged(s: &State, d: &Detail, p: &Pal, layer: &mut Vec<El>) -> Option<El> {
     let may_see = s.me.as_ref().is_some_and(|m| m.can("charges.view"));
-    (may_see || !d.charge_rows.is_empty()).then(|| section(p).child(heading("Charges", p)).children(charges::section_rows(s, d, p, layer)))
+    (may_see || !d.charge_rows.is_empty() || d.prepaid.is_some()).then(|| section(p).child(heading("Charges", p)).children(charges::section_rows(s, d, p, layer)))
 }
 
 fn checks(s: &State, d: &Detail, p: &Pal, layer: &mut Vec<El>) -> Option<El> {
@@ -194,11 +203,12 @@ fn logged(d: &Detail, p: &Pal) -> El {
         .children(types)
 }
 
-fn sla(d: &Detail, p: &Pal) -> El {
+fn sla(s: &State, d: &Detail, p: &Pal) -> El {
     section(p)
         .child(heading("SLA", p))
         .child(fact("Respond", words(d.respond.clone(), p), p))
         .child(fact("Resolve", words(d.resolve.clone(), p), p))
+        .children(around::escalated(s).map(|x| fact("Escalated", t(x, BODY, p.bad).key("escalated").wrap(), p)))
         .child(fact("Policy", words(d.policy_text.clone(), p), p))
 }
 
@@ -222,10 +232,11 @@ pub fn view(s: &State, d: &Detail, p: &Pal, layer: &mut Vec<El>) -> El {
     if can_time {
         body = body.child(timer(s, d, p, layer).key("timer")).child(log(s, p, layer).key("log"));
     }
+    let logged_here = around::section(s, d, p, layer).map(|rows| section(p).key("interactions").child(heading("Interactions", p)).children(rows));
     body = body.child(standing(s, d, p, layer).key("standing"))
         .child(details(s, d, p, layer).key("details")).child(people(s, d, p, layer).key("people"))
         .children(charged(s, d, p, layer).map(|e| e.key("charges")))
-        .children(checks(s, d, p, layer).map(|e| e.key("checklists"))).children(linked(s, d, p, layer)).children(attachments(s, p).map(|e| e.key("attachments"))).child(logged(d, p).key("logged")).child(sla(d, p).key("sla"));
+        .children(checks(s, d, p, layer).map(|e| e.key("checklists"))).children(linked(s, d, p, layer)).children(attachments(s, p).map(|e| e.key("attachments"))).children(logged_here).child(logged(d, p).key("logged")).child(sla(s, d, p).key("sla"));
     col().w(440.0).min_w(440.0).h_full().fill(p.panel).border_sides([0.0, 0.0, 0.0, 1.0], p.line)
         .child(col().key(format!("side-{}", s.ticket.id)).w_full().grow(1.0).min_h(0.0).scroll(ScrollSpec::default()).child(body))
 }

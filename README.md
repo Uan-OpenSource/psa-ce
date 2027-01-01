@@ -26,10 +26,10 @@ them.
 
 | System | File |
 |---|---|
-| Windows 11 | [PSA-Sample_0.1.0_x64-setup.exe](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.1.0/PSA-Sample_0.1.0_x64-setup.exe) |
-| Linux (x86_64) | [PSA-Sample_0.1.0_amd64.AppImage](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.1.0/PSA-Sample_0.1.0_amd64.AppImage) |
+| Windows 11 | [PSA-Sample_0.2.0_x64-setup.exe](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.2.0/PSA-Sample_0.2.0_x64-setup.exe) |
+| Linux (x86_64) | [PSA-Sample_0.2.0_amd64.AppImage](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.2.0/PSA-Sample_0.2.0_amd64.AppImage) |
 
-This is the **sample app**, with invented data. The files are not signed, so your system may warn you: compare the checksum with [SHA256SUMS](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.1.0/SHA256SUMS) before you open one. On Linux, make the file executable first (`chmod +x`). Older and newer versions are on the [releases page](https://github.com/Uan-OpenSource/psa-ce/releases). For anything else, [build it yourself](docs/building.md).
+This is the **sample app**, with invented data. The files are not signed, so your system may warn you: compare the checksum with [SHA256SUMS](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.2.0/SHA256SUMS) before you open one. On Linux, make the file executable first (`chmod +x`). Older and newer versions are on the [releases page](https://github.com/Uan-OpenSource/psa-ce/releases). For anything else, [build it yourself](docs/building.md).
 
 ## What it does
 
@@ -90,7 +90,7 @@ This opens the sample app with invented data. The [manual](docs/manual/README.md
 
 ## Good to know
 
-- **Some things are not in this app yet.** You cannot yet sell prepaid hours or log a client interaction from it. [The full list](docs/rune.md).
+- **Some things are not in this app yet.** You cannot yet see an asset's tickets on a client page, or choose the client list's columns. [The full list](docs/rune.md).
 - **Most outside services are untested with real accounts.** Level has been tried with a real account. Email, Action1 and Stripe have only been tried against local stand-ins. Do not rely on those yet.
 - **The data file is not encrypted.** Anyone who can copy it can read it without signing in.
 - **There is no automatic backup.** [Make your own](docs/manual/backup.md).

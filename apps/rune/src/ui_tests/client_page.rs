@@ -126,3 +126,164 @@ fn counts_recurring_tickets_and_assets() {
     ui.expect("the asset is this client's", "SELECT client_id FROM assets WHERE name = 'Spare laptop'", &[&[&id]]);
     ui.finish();
 }
+
+/// A day this many from today, as the server counts days.
+fn day(ui: &Ui, offset: &str) -> String {
+    ui.one(&format!("SELECT date('now', 'localtime', '{offset}')")).expect("a day")
+}
+
+#[test]
+fn selling_prepaid_hours() {
+    let mut ui = Ui::start("avery");
+    ui.click("nav-Clients");
+    let id = ui.one("SELECT id FROM clients ORDER BY name LIMIT 1").expect("a client");
+    client(&mut ui, &id);
+    let had = ui.number(&format!("SELECT COALESCE(SUM(minutes), 0) FROM prepaid_ledger WHERE client_id = {id}"));
+    let charges = format!("SELECT c.quantity FROM charges c JOIN charge_items i ON i.id = c.item_id WHERE c.client_id = {id} AND i.category = 'prepay_hours' AND c.id > {}", ui.number("SELECT COALESCE(MAX(id), 0) FROM charges"));
+
+    ui.click("sell-hours");
+    ui.retype("ph-hours", "lots");
+    ui.click("ph-save");
+    ui.check("words are not hours", ui.refused() && ui.has("sell-form"), "");
+    ui.retype("ph-hours", "0");
+    ui.click("ph-save");
+    ui.check("no hours are refused", ui.refused() && ui.has("sell-form"), "");
+    ui.expect("nothing is sold yet", &charges, &[]);
+    ui.retype("ph-hours", "2.5");
+    ui.click("ph-save");
+    ui.expect("the block is a charge for the next invoice", &charges, &[&["150"]]);
+    ui.expect("and the hours are the client's", &format!("SELECT SUM(minutes) FROM prepaid_ledger WHERE client_id = {id}"), &[&[&(had + 150).to_string()]]);
+    ui.check("the form closes", !ui.has("sell-form") && !ui.refused(), "");
+    ui.finish();
+}
+
+#[test]
+fn a_credits_expiry() {
+    let mut ui = Ui::start("avery");
+    ui.click("nav-Clients");
+    let credit = ui.rows("SELECT c.id, c.client_id FROM client_credits c JOIN credit_expiries x ON x.credit_id = c.id WHERE c.kind = 'credit_note' ORDER BY c.id LIMIT 1").remove(0);
+    let (credit, id) = (credit[0].clone(), credit[1].clone());
+    client(&mut ui, &id);
+    let stored = format!("SELECT COALESCE(expires_on, 'none') FROM credit_expiries WHERE credit_id = {credit} ORDER BY id DESC LIMIT 1");
+    ui.check("the sample credit says how long it has", ui.shows("Expires in 30 days"), "");
+
+    ui.click(&format!("expiry-{credit}"));
+    let had = ui.rows(&stored);
+    ui.retype("ce-date", &day(&ui, "-1 day"));
+    ui.click("ce-save");
+    ui.check("a day in the past is refused", ui.refused() && ui.has("expiry-form") && ui.rows(&stored) == had, "");
+    ui.retype("ce-date", "soon");
+    ui.click("ce-save");
+    ui.check("a word is not a date", ui.refused() && ui.has("expiry-form") && ui.rows(&stored) == had, "");
+    let later = day(&ui, "+45 days");
+    ui.retype("ce-date", &later);
+    ui.click("ce-save");
+    ui.expect("the date is changed", &stored, &[&[&later]]);
+    ui.check("the note follows", !ui.has("expiry-form") && ui.shows("Expires in 45 days"), "");
+
+    ui.click(&format!("clear-expiry-{credit}"));
+    ui.expect("the date is cleared", &stored, &[&["none"]]);
+    ui.check("with its note and its Clear button", !ui.shows("Expires in 45 days") && !ui.has(&format!("clear-expiry-{credit}")), "");
+
+    ui.click(&format!("expiry-{credit}"));
+    let today = day(&ui, "+0 days");
+    ui.retype("ce-date", &today);
+    ui.click("ce-save");
+    ui.expect("a date is set again", &stored, &[&[&today]]);
+    ui.check("today is its last day", ui.shows("Expires today (last day)"), "");
+    ui.finish();
+}
+
+#[test]
+fn recording_a_node_count() {
+    let mut ui = Ui::start("avery");
+    ui.click("nav-Clients");
+    let row = ui.rows("SELECT l.id, c.client_id FROM contract_lines l JOIN contracts c ON c.id = l.contract_id WHERE c.name = 'Managed nodes'").remove(0);
+    let (line, id) = (row[0].clone(), row[1].clone());
+    client(&mut ui, &id);
+    let typed = format!("SELECT t.name, n.units, n.note FROM node_counts n JOIN asset_types t ON t.id = n.type_id WHERE n.contract_line_id = {line} ORDER BY n.id");
+
+    ui.click(&format!("nodes-count-{line}"));
+    ui.retype("nc-units", "5");
+    ui.click("nc-save");
+    ui.check("a note is asked for", ui.refused() && ui.has("node-form"), "");
+    ui.retype("nc-units", "many");
+    ui.retype("nc-note", "Two hosts not in Level yet");
+    ui.click("nc-save");
+    ui.check("a count that is not a number is refused", ui.refused() && ui.has("node-form"), "");
+    ui.expect("nothing is recorded yet", &typed, &[]);
+    option(&mut ui, "pick-nc-type", "Server");
+    ui.retype("nc-units", "5");
+    ui.click("nc-save");
+    ui.expect("the count is recorded", &typed, &[&["Server", "5", "Two hosts not in Level yet"]]);
+    ui.check("and listed", !ui.has("node-form") && ui.shows("Typed counts") && ui.shows("Two hosts not in Level yet"), "");
+    ui.finish();
+}
+
+#[test]
+fn logging_an_interaction() {
+    let mut ui = Ui::start("avery");
+    ui.click("nav-Clients");
+    let id = ui.one("SELECT t.client_id FROM tickets t JOIN contacts c ON c.client_id = t.client_id ORDER BY t.id DESC LIMIT 1").expect("a client with a ticket and a contact");
+    client(&mut ui, &id);
+    let after = ui.number("SELECT COALESCE(MAX(id), 0) FROM interactions");
+    let logged = format!(
+        "SELECT kind, COALESCE(direction, 'none'), subject, details, COALESCE(minutes, 'none'), contact_id IS NOT NULL, ticket_id IS NOT NULL, datetime(at, 'unixepoch', 'localtime') FROM interactions WHERE client_id = {id} AND id > {after} ORDER BY id"
+    );
+
+    ui.click("log-interaction");
+    ui.click("li-save");
+    ui.check("a subject is asked for", ui.refused() && ui.has("interaction-form"), "");
+    ui.retype("li-subject", "Asked about a new laptop");
+    ui.retype("li-minutes", "a while");
+    ui.click("li-save");
+    ui.check("minutes are a number", ui.refused() && ui.has("interaction-form"), "");
+    ui.retype("li-minutes", "12");
+    ui.retype("li-when", "yesterday");
+    ui.click("li-save");
+    ui.check("the time is a date and time", ui.refused() && ui.has("interaction-form"), "");
+    ui.expect("nothing is logged yet", &logged, &[]);
+    let yesterday = day(&ui, "-1 day");
+    ui.retype("li-when", &format!("{yesterday} 14:00"));
+    ui.retype("li-details", "Wants it this month.");
+    option(&mut ui, "pick-li-direction", "Inbound (they contacted us)");
+    ui.choose("li-contact", 1);
+    ui.choose("li-ticket", 1);
+    ui.click("li-save");
+    let call: &[&str] = &["call", "inbound", "Asked about a new laptop", "Wants it this month.", "12", "1", "1", &format!("{yesterday} 14:00:00")];
+    ui.expect("the call is logged", &logged, &[call]);
+    ui.check("the form closes and the timeline has it", !ui.has("interaction-form") && !ui.keys("interaction-").is_empty(), ui.keys("interaction-"));
+
+    ui.click("log-interaction");
+    option(&mut ui, "pick-li-kind", "Note");
+    ui.check("a note has no direction or minutes", !ui.has("pick-li-direction") && !ui.has("li-minutes"), "");
+    ui.retype("li-subject", "Prefers mornings");
+    ui.click("li-save");
+    ui.expect(
+        "the note is logged as it is",
+        &format!("SELECT kind, COALESCE(direction, 'none'), COALESCE(minutes, 'none'), contact_id IS NOT NULL FROM interactions WHERE id > {after} AND subject = 'Prefers mornings'"),
+        &[&["note", "none", "none", "0"]],
+    );
+    ui.finish();
+}
+
+/// Each of the four is offered only to a role the server would let through.
+#[test]
+fn what_each_role_is_offered() {
+    let mut ui = Ui::start("avery");
+    let credit = ui.rows("SELECT c.id, c.client_id FROM client_credits c JOIN credit_expiries x ON x.credit_id = c.id WHERE c.kind = 'credit_note' ORDER BY c.id LIMIT 1").remove(0);
+    let (credit, credited) = (credit[0].clone(), credit[1].clone());
+    let node = ui.rows("SELECT l.id, c.client_id FROM contract_lines l JOIN contracts c ON c.id = l.contract_id WHERE c.name = 'Managed nodes'").remove(0);
+    let (line, noded) = (node[0].clone(), node[1].clone());
+    // Sell, expiry, node count, log.
+    for (who, want) in [("jamie", [true, true, true, true]), ("skyler", [true, true, true, false]), ("robin", [false, false, false, true])] {
+        ui.sign_in_as(who);
+        ui.click("nav-Clients");
+        client(&mut ui, &credited);
+        let (sell, expiry, log) = (ui.has("sell-hours"), ui.has(&format!("expiry-{credit}")), ui.has("log-interaction"));
+        client(&mut ui, &noded);
+        let got = [sell, expiry, ui.has(&format!("nodes-count-{line}")), log];
+        ui.check(&format!("{who} is offered what their role allows"), got == want, got);
+    }
+    ui.finish();
+}

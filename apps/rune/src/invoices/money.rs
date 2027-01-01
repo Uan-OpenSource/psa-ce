@@ -7,7 +7,7 @@ use crate::files::{self, After};
 use crate::backend::{self, Part};
 use crate::mailto::{self, Recipient};
 use crate::theme::*;
-use crate::widgets::{card, empty, field, grid, pick, right, table};
+use crate::widgets::{carry, card, empty, field, grid, pick, right, table};
 use rune::{El, TextEdit, col, row};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -90,6 +90,7 @@ pub struct CardPayment {
 
 #[derive(Deserialize, Clone)]
 pub struct Card {
+    may_link: bool,
     pub ready: bool,
     pub link_url: String,
     pub link_amount: String,
@@ -121,7 +122,9 @@ fn part<T: DeserializeOwned>(cmd: &'static str, args: Value, put: impl FnOnce(&m
 /// was offered last. What has been typed stays.
 fn offer(field: &mut TextEdit, last: Option<&str>, now: &str) {
     if field.text.is_empty() || Some(field.text.as_str()) == last {
-        *field = TextEdit::new(now.to_string());
+        let mut new = TextEdit::new(now.to_string());
+        carry(field, &mut new);
+        *field = new;
     }
 }
 
@@ -254,7 +257,14 @@ fn payments(s: &State, p: &Pal, layer: &mut Vec<El>) -> Option<El> {
     Some(card("Payments", p).child(sums).children(list).children(form))
 }
 
-fn card_payments(m: &Money, p: &Pal) -> Option<El> {
+/// Makes the Stripe link for what is still owed; the server keeps one that still fits.
+fn make_link(s: &mut State) {
+    let args = json!({ "invoiceId": s.invoices.page.id });
+    act(s, "make_payment_link", args, |_| "Payment link made.".to_string(), |_| {});
+}
+
+fn card_payments(s: &State, p: &Pal) -> Option<El> {
+    let m = &s.invoices.page.money;
     let v = m.card.as_ref().filter(|v| v.ready || !v.payments.is_empty() || !v.link_url.is_empty())?;
     let link = (!v.link_url.is_empty()).then(|| {
         let stale = if v.link_stale { " (for an older balance)" } else { "" };
@@ -265,7 +275,10 @@ fn card_payments(m: &Money, p: &Pal) -> Option<El> {
         vec![x.paid.clone(), x.amount.clone(), x.fee.clone(), x.net.clone(), x.reference.clone(), refunds]
     }).collect();
     let list = (!rows.is_empty()).then(|| table(&[("Paid", 90.0), ("Amount", 80.0), ("Stripe fee", 70.0), ("Net", 80.0), ("Stripe payment", 130.0), ("Refunds", 0.0)], rows, p));
-    Some(card("Card payments (Stripe)", p).children(link).children(list))
+    let may = v.may_link && can(s, "invoices.edit") && (v.link_url.is_empty() || v.link_stale);
+    let none = (v.may_link && v.link_url.is_empty()).then(|| empty("No payment link yet. One is made when the invoice is emailed, or now.", p).key("no-link"));
+    let make = may.then(|| row().key("make").child(button("make-link", "Make payment link", false, p).h(28.0).on_press(make_link)));
+    Some(card("Card payments (Stripe)", p).children(link).children(none).children(make).children(list))
 }
 
 /// Saves the credit note's PDF and opens it. `invoice` is the one whose page shows the note.
@@ -313,9 +326,8 @@ fn credits(s: &State, p: &Pal) -> Option<El> {
 }
 
 pub(super) fn view(s: &State, v: &View, p: &Pal, layer: &mut Vec<El>) -> Vec<El> {
-    let m = &s.invoices.page.money;
     let reminders = (!v.reminders.is_empty()).then(|| {
         card("Overdue reminders", p).children(v.reminders.iter().enumerate().map(|(i, r)| t(r.clone(), BODY, p.ink).key(format!("reminder-{i}")).wrap()))
     });
-    [emails(s, v, p, layer), payments(s, p, layer), card_payments(m, p), reminders, credits(s, p)].into_iter().flatten().collect()
+    [emails(s, v, p, layer), payments(s, p, layer), card_payments(s, p), reminders, credits(s, p)].into_iter().flatten().collect()
 }

@@ -4,7 +4,8 @@
 
 The **Queue** screen lists tickets in the queue's working order. Each row shows the ticket
 reference, title, client, status, priority, who it is assigned to, and its SLA. Press a row to
-open the ticket. The queue shows up to 500 tickets.
+open the ticket. The queue shows up to 500 tickets. Coming back to the queue leaves the list
+where you had scrolled it.
 
 - **Search tickets**: type and press Enter.
 - **All**, **Mine** and **Unassigned** choose whose tickets are listed.
@@ -20,14 +21,17 @@ filters of its own. Those narrowings come from the client page or the dashboard.
 
 The top of the ticket shows a **← Queue** (or **← Dashboard**, **← Client** and so on) button,
 the reference and title, an **Overdue** mark when it applies, and the priority and status. Press
-**Escape** to go back to the screen you came from.
+**Escape** to go back to the screen you came from. While your timer runs on another ticket, its
+reference and time show there too; press it to open that ticket. A client with overdue invoices
+is said in a line under the top.
 
 The left side is the timeline, with the composer under it:
 
 - **Update kind**: the kind of update, from the list the server holds.
 - **Canned response**: inserts a saved text into the note.
 - **Time** and a minutes box, for time spent on the update.
-- The note box. **Ctrl+Enter** adds the update.
+- The note box. **Ctrl+Enter** adds the update. **Ctrl+Shift+Enter** resolves and closes the
+  ticket, with what is in the box as the closing note.
 - Where the update goes: **Internal note** (techs only), **Public reply** (to the client; the
   ticket then waits on them) or **Client's reply** (what the client said).
 - **Use my timer** appears while your timer runs on this ticket. When it is on, the update takes
@@ -39,13 +43,16 @@ The left side is the timeline, with the composer under it:
 The right side has:
 
 - **Start timer** and **Stop timer**, with **Timer work type**. Starting a timer here stops a
-  timer that is running on another ticket, and says so.
+  timer that is running on another ticket, and says so. While the timer runs, the time rules'
+  verdict says what stopping it now would bill.
 - **Log time**: minutes, a time note ("What was done"), a work type, and **Billable** or
   **Not billable**. Then the **Log time** button.
 - **Status**, priority and assignee.
 - **Details**: the client, contact and date created, and the **Board**, **Category**, **Due** date
   (typed as `2027-01-31 17:00`; **Set** or Enter keeps it, **Clear** removes it), **Tags** (type
   one and press Enter; press a tag to remove it) and **Waiting on** (us or the client).
+  **Satisfaction** says who was sent a survey and how they rated the ticket; after a low score,
+  **Follow-up** opens the ticket that was made for it.
 - **Team and watchers**: the ticket's **Team**, the people watching it, **Watch** and **Stop
   watching** for yourself, and **Add a watcher** for someone else.
 - **Checklists**: tick and untick items; each says who did it last. **Add a checklist** adds one
@@ -55,7 +62,7 @@ The right side has:
 - **Assets**: the client's assets linked to this ticket. **Link an asset** adds one, **Unlink**
   removes it.
 
-- **Charges**: what the ticket is charged, with who added it and whether it is invoiced. Choose an
+- **Charges**: the client's prepaid hours, when it has any, and what the ticket is charged, with who added it and whether it is invoiced. Choose an
   item under **Add a charge…**, type the minutes (for labour by the hour) or the count, a
   description, or tick **No charge**, then press **Add charge**. **Remove** takes off a charge that
   is not invoiced. When billable time is not charged, the ticket says so and **Charge it** charges
@@ -67,7 +74,11 @@ charges the rights to see and create them.
 When minutes are typed in **Log time** or on an update, the time rules' verdict shows before you
 save: the minutes billed, what rounded them, and a note the rule asks for. An update with time also
 has **Charge the time as**, which adds the charge with the update.
-- **SLA**: the response and resolve targets and the policy.
+- **SLA**: the response and resolve targets, any escalations, and the policy.
+- **Interactions**: the calls, emails, meetings and notes logged against this ticket. **Log
+  interaction** adds one: the kind, direction, contact, when, minutes, a subject and details. It
+  is kept as history and cannot be changed later. Seeing them needs the rights to view clients
+  and tickets, logging one the right to add clients.
 - **Attachments**: **Save** saves a file that came with the ticket's email to the Attachments
   folder in your documents folder ([where the files go](first-run.md#where-the-documents-go)).
 
@@ -81,7 +92,8 @@ merge tickets.
 
 ## New ticket
 
-The **New ticket** form has: **Client** (type to find one; the first 8 matches are listed), the
+The **New ticket** form has: **Client** (type to find one; scroll the list, or move through it with the arrow keys and press
+Enter), the
 **Contact**, a **Template**, the **Title**, the **Board**, the **Category**, the **Priority**, the
 **Assignee** and the **Description**. The description is saved as the first public note. Press
 **Create ticket**, or **Cancel**. The board's default priority and assignee are shown in brackets.
@@ -96,6 +108,3 @@ subject, sender, why it was not filed, and its text. Choose the client and press
 ticket**, which opens the ticket, or press **Discard**. Discarding is not undone here. You need the
 right to create tickets.
 
-## Not in the app yet
-
-The satisfaction line. The full list is in [what is missing](../rune.md#still-missing-on-the-ticket-page-and-new-ticket).

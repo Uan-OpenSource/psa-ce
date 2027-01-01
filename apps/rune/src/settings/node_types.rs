@@ -233,3 +233,10 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .child(col().key("types").w(420.0).min_w(420.0).child(types_card(s, v, p)))
         .child(col().key("rmm").w(0.0).grow(1.0).shrink().child(rmm_card(s, v, p, layer))))
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.node_types;
+    let renamed = page.renaming.as_ref().is_some_and(|(id, typed)| page.view.iter().flat_map(|v| &v.types).any(|t| t.id == *id && typed.text.trim() != t.name));
+    renamed || !page.pattern.text.trim().is_empty() || !page.new.text.trim().is_empty()
+}

@@ -49,6 +49,12 @@ fn a_draft_is_edited_finalized_paid_credited_and_its_drafts_deleted() {
     let draft_row = ui.rows("SELECT id, client_id FROM invoices WHERE state = 'draft' ORDER BY period_start DESC, id DESC LIMIT 1").into_iter().next().unwrap_or_default();
     let draft = draft_row.first().cloned().unwrap_or_default();
     let start = lines_of(&ui, &draft).len() as i64;
+    // The charge buttons below need three pending charges; on some days the sample data has fewer.
+    let client = draft_row.get(1).cloned().unwrap_or_default();
+    let pending = format!("FROM charges WHERE client_id = {client} AND billing = 'billable' AND removed = 0 AND ticket_id IS NOT NULL AND id NOT IN (SELECT charge_id FROM invoice_charges)");
+    while (1..3).contains(&count(&ui, &format!("SELECT count(*) {pending}"))) {
+        ui.write_data(&format!("INSERT INTO charges (client_id, ticket_id, item_id, description, quantity, unit, unit_price, unit_cost, billing, amount, taxable, on_date, created_at) SELECT client_id, ticket_id, item_id, description, quantity, unit, unit_price, unit_cost, billing, amount, taxable, on_date, created_at {pending} LIMIT 1"));
+    }
 
     // The first line's text, saved on leaving the box.
     let first_line = ui.one(&format!("SELECT id FROM invoice_lines WHERE invoice_id = {draft} ORDER BY id LIMIT 1")).unwrap_or_default();

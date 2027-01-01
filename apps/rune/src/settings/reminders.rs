@@ -25,6 +25,8 @@ pub struct View {
 #[derive(Default)]
 pub struct Reminders {
     loaded: bool,
+    /// As it was read.
+    saved: (bool, String),
     enabled: bool,
     steps: TextEdit,
     mail_ready: bool,
@@ -33,7 +35,7 @@ pub struct Reminders {
 
 pub fn parts() -> Vec<Part<Settings>> {
     vec![part("reminder_settings", json!({}), |s: &mut Settings, v: View| {
-        s.reminders = Reminders { loaded: true, enabled: v.settings.enabled, steps: TextEdit::new(v.steps_text), mail_ready: v.mail_ready, overdue: v.overdue_now };
+        s.reminders = Reminders { loaded: true, saved: (v.settings.enabled, v.steps_text.clone()), enabled: v.settings.enabled, steps: TextEdit::new(v.steps_text), mail_ready: v.mail_ready, overdue: v.overdue_now };
     })]
 }
 
@@ -64,4 +66,10 @@ pub fn view(s: &State, p: &Pal) -> El {
         .child(labelled("Days late", locked(steps, change), p))
         .child(t(format!("Overdue now: {} invoices.", f.overdue), BODY, p.muted))
         .children(change.then(|| row().key("save-row").child(button("save-reminders", "Save reminders", true, p).h(28.0).on_press(submit)))))
+}
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let f = &s.settings.reminders;
+    f.loaded && (f.enabled, f.steps.text.as_str()) != (f.saved.0, f.saved.1.as_str())
 }

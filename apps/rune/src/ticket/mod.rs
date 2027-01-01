@@ -1,6 +1,7 @@
 //! One ticket: the header, the timeline on the left, and on the right the timer, Log time and the
 //! details. The server's `ticket_detail` answer is the whole page; every change asks for it again.
 
+mod around;
 mod charges;
 mod checklists;
 mod composer;
@@ -62,6 +63,8 @@ pub struct Event {
 #[derive(Deserialize, Clone)]
 pub struct Running {
     pub started_at: i64,
+    #[serde(default)]
+    pub note: String,
 }
 
 #[derive(Deserialize, Clone)]
@@ -128,6 +131,11 @@ pub struct Detail {
     pub charge_rows: Vec<charges::Line>,
     /// What of the billable time nothing will bill, in a sentence, or "".
     pub uncharged_text: String,
+    /// The client's prepaid hours, when it has any.
+    pub prepaid: Option<charges::Prepaid>,
+    /// The satisfaction survey in a sentence, or "".
+    pub survey: String,
+    pub survey_follow_up: Option<i64>,
 }
 
 #[derive(Deserialize, Clone)]
@@ -219,6 +227,7 @@ pub struct TicketPage {
     pub links: links::Links,
     pub merge: merge::Merge,
     pub charges: charges::Charges,
+    pub around: around::Around,
 }
 
 /// Opens a ticket, to come back to the screen that is showing now.
@@ -249,9 +258,11 @@ pub(crate) fn reload(s: &mut State) {
             if s.ticket.detail.is_none() {
                 links::choices(s, client);
             }
+            around::client(s, client);
             s.ticket.detail = Some(detail);
         }
     });
+    around::reload(s);
     checklists::reload(s);
     links::reload(s);
     s.ask("ticket_attachments", json!({ "ticketId": id }), move |s, files: Vec<Attachment>| {
@@ -286,7 +297,8 @@ pub fn tick(s: &mut State, tx: &mut Tx) -> bool {
     if s.screen == Screen::Ticket {
         charges::tick(s);
     }
-    if s.screen != Screen::Ticket || !s.ticket.detail.as_ref().is_some_and(|d| d.running_timer.is_some()) {
+    let running = s.ticket.detail.as_ref().is_some_and(|d| d.running_timer.is_some()) || s.ticket.around.elsewhere.is_some();
+    if s.screen != Screen::Ticket || !running {
         return false;
     }
     tx.wake_after(std::time::Duration::from_millis(250));
@@ -319,7 +331,9 @@ pub fn scene(s: &mut State, ask: &Ask) -> Result<(), String> {
     links::scene(&mut linked, ask, id, detail.client.id)?;
     let mut charged = charges::Charges::default();
     charges::scene(&mut charged, ask)?;
-    s.ticket = TicketPage { id, attachments, edit, checklists: lists, links: linked, charges: charged, back: Screen::Queue, now: detail.now, detail: Some(detail), ..Default::default() };
+    let mut around = around::Around::default();
+    around::scene(&mut around, ask, id, detail.client.id)?;
+    s.ticket = TicketPage { id, around, attachments, edit, checklists: lists, links: linked, charges: charged, back: Screen::Queue, now: detail.now, detail: Some(detail), ..Default::default() };
     Ok(())
 }
 
@@ -363,12 +377,14 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
     head = head
         .child(t(d.reference.clone(), BODY, p.muted).key("reference"))
         .child(row().key("title").w(0.0).grow(1.0).shrink().child(cut(d.ticket.title.clone(), TITLE, p.ink)))
+        .children(around::chip(s, p))
         .children(d.overdue.then(|| t("Overdue", STRONG, p.bad).key("overdue")))
         .child(chip(&d.priority, p).key("priority"))
         .child(chip(&d.status, p).key("status"))
         .children(merge::may(s, d).then(|| button("merge", "Merge…", s.ticket.merge.open, p).on_press(merge::toggle)));
     col().key("ticket").w_full().h_full()
         .child(head.key("head"))
+        .children(around::banner(s, p))
         .children(merge::links(d, p))
         .children(merge::panel(s, p))
         .child(row().key("body").w_full().grow(1.0).min_h(0.0)

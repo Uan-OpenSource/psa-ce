@@ -36,6 +36,10 @@ pub struct Backend {
     host: Arc<OnceLock<Arc<Host>>>,
 }
 
+fn read_prefs(file: &std::path::Path) -> Value {
+    std::fs::read(file).ok().and_then(|b| serde_json::from_slice(&b).ok()).filter(Value::is_object).unwrap_or_else(|| json!({}))
+}
+
 fn open(dir: PathBuf) -> Arc<Server> {
     Server::open(&dir, dir.join("server"), true)
 }
@@ -93,8 +97,15 @@ impl Backend {
             }
             for (cmd, args, then, epoch) in taken {
                 let result = match cmd {
-                    UI_PREFS => Ok(std::fs::read(&prefs).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}))),
-                    SAVE_UI_PREFS => std::fs::create_dir_all(&config).and_then(|()| std::fs::write(&prefs, args.to_string())).map(|()| Value::Null).map_err(|e| format!("The choice could not be remembered ({e}).")),
+                    UI_PREFS => Ok(read_prefs(&prefs)),
+                    SAVE_UI_PREFS => {
+                        // Only what is named changes; the other choices stay.
+                        let mut kept = read_prefs(&prefs);
+                        if let (Some(kept), Value::Object(new)) = (kept.as_object_mut(), args) {
+                            kept.extend(new);
+                        }
+                        std::fs::create_dir_all(&config).and_then(|()| std::fs::write(&prefs, kept.to_string())).map(|()| Value::Null).map_err(|e| format!("The choice could not be remembered ({e})."))
+                    }
                     _ => host.as_ref().map_err(String::clone).and_then(|h| files::run(&config, cmd, args, |c, a| run(h, c, a.clone()))),
                 };
                 if answer.send(((result, then), epoch)).is_err() {

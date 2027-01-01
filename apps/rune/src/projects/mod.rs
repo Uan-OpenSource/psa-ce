@@ -172,7 +172,11 @@ fn list(s: &mut State) {
 }
 
 fn shown(p: &mut Projects, v: Project) {
-    p.head = Some(detail::HeadForm::of(&v.head));
+    let mut head = detail::HeadForm::of(&v.head);
+    if let Some(old) = p.head.as_ref().filter(|old| old.id == head.id) {
+        head.carry(old);
+    }
+    p.head = Some(head);
     p.view = Some(v);
 }
 

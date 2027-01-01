@@ -4,7 +4,7 @@ use crate::backend::Ask;
 use crate::data::{Page, Row};
 use crate::theme::*;
 use crate::State;
-use rune::{Cursor, El, ScrollSpec, TextEdit, Tx, col, row, text_input};
+use rune::{Cursor, El, ScrollPos, ScrollSpec, TextEdit, Tx, col, row, text_input};
 use serde_json::{Value, json};
 
 #[derive(Default)]
@@ -21,6 +21,9 @@ pub struct Queue {
     pub priority: Option<(i64, String)>,
     /// The column and whether it descends; the working order when unset.
     pub sort: Option<(&'static str, bool)>,
+    /// How far down the list is, and whether to go back there when it is next drawn.
+    pub scroll: f32,
+    pub restore: bool,
 }
 
 /// What a dashboard figure's list is called when the queue shows it.
@@ -107,6 +110,16 @@ fn line(r: &Row, p: &Pal) -> El {
     out
 }
 
+/// The list says where it is: first when it is drawn again, which is when it goes back.
+fn scrolled(s: &mut State, at: ScrollPos, tx: &mut Tx) {
+    if std::mem::take(&mut s.queue.restore) {
+        tx.scroll_to_instant("queue-list", 0.0, s.queue.scroll);
+    } else {
+        s.queue.scroll = at.offset[1];
+        tx.live_only();
+    }
+}
+
 pub fn view(s: &State, p: &Pal) -> El {
     let whose = if s.queue.whose.is_empty() { "anyone" } else { s.queue.whose };
     let choice = |value: &'static str, label: &str| {
@@ -157,5 +170,5 @@ pub fn view(s: &State, p: &Pal) -> El {
         .children(narrowed)
         .children(s.error.as_deref().map(|e| banner(e, true, p)))
         .child(head)
-        .child(col().grow(1.0).min_h(0.0).w_full().scroll(ScrollSpec::default()).child(list))
+        .child(col().key("queue-list").grow(1.0).min_h(0.0).w_full().scroll(ScrollSpec::default()).on_scroll_offset_state(scrolled).child(list))
 }

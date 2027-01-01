@@ -84,6 +84,10 @@ pub fn refresh(s: &mut State) {
 }
 
 fn choose(s: &mut State, id: i64) {
+    // Pressing the one already open reads it again, which keeps what is typed.
+    if s.contracts.selected != Some(id) && crate::leave::unsaved(s) {
+        return crate::leave::ask(s, move |s, _| choose(s, id));
+    }
     s.contracts.selected = Some(id);
     s.error = None;
     s.note = None;
@@ -103,6 +107,16 @@ fn line(r: &Row, on: bool, p: &Pal) -> El {
         .on_press(move |s: &mut State| choose(s, id))
 }
 
+fn of_client(s: &mut State, client: Option<i64>) {
+    if crate::leave::unsaved(s) {
+        return crate::leave::ask(s, move |s, _| of_client(s, client));
+    }
+    s.contracts.client = client;
+    s.contracts.selected = None;
+    s.contracts.page = editor::Page::default();
+    reload(s);
+}
+
 fn list(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
     let v = &s.contracts;
     let top = row().w_full().h(48.0).min_h(48.0).px(10.0).gap(8.0).items_center()
@@ -113,12 +127,7 @@ fn list(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
     let current = v.clients.iter().find(|c| Some(c.id) == v.client).map(|c| c.name.clone()).unwrap_or_else(|| "All clients".into());
     let mut options = vec![("All clients".to_string(), None)];
     options.extend(v.clients.iter().map(|c| (c.name.clone(), Some(c.id))));
-    let whose = pick(s, layer, "contracts-client", "Contracts of client", current, options, p, |s, v| {
-        s.contracts.client = v;
-        s.contracts.selected = None;
-        s.contracts.page = editor::Page::default();
-        reload(s);
-    });
+    let whose = pick(s, layer, "contracts-client", "Contracts of client", current, options, p, of_client);
     let none = (v.loaded && v.rows.is_empty()).then(|| row().key("none").padding(10.0).child(t("No contracts yet.", BODY, p.muted)));
     col().key("contract-list").w(440.0).min_w(440.0).h_full().fill(p.panel).border_sides([0.0, 1.0, 0.0, 0.0], p.line)
         .child(top)

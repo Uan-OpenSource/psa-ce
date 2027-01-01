@@ -158,16 +158,17 @@ fn choose_client(s: &mut State, client: ClientRow, tx: &mut Tx) {
     tx.focus("nt-title", false);
 }
 
-fn client_keys(s: &mut State, e: &KeyEvent, _: &mut Tx) -> bool {
+fn client_keys(s: &mut State, e: &KeyEvent, tx: &mut Tx) -> bool {
     let f = &mut s.new_ticket;
     if f.client.is_some() || f.matches.is_empty() {
         return false;
     }
     match e.key {
-        Key::Down => f.highlight = (f.highlight + 1).min(f.matches.len().min(8) - 1),
+        Key::Down => f.highlight = (f.highlight + 1).min(f.matches.len() - 1),
         Key::Up => f.highlight = f.highlight.saturating_sub(1),
         _ => return false,
     }
+    tx.scroll_into_view(format!("client-{}", f.matches[f.highlight].id));
     true
 }
 
@@ -243,16 +244,17 @@ fn client(f: &Form, p: &Pal) -> El {
         });
     let mut out = col().w_full().gap(4.0).child(input_box(input, p).w_full());
     if f.client.is_none() {
-        let rows = f.matches.iter().take(8).enumerate().map(|(i, c)| {
+        let rows = f.matches.iter().enumerate().map(|(i, c)| {
             let picked = c.clone();
-            row().key(format!("client-{}", c.id)).w_full().h(24.0).px(8.0).gap(8.0).items_center().fill(if i == f.highlight { p.sel } else { p.panel })
+            row().key(format!("client-{}", c.id)).w_full().h(24.0).min_h(24.0).px(8.0).gap(8.0).items_center().fill(if i == f.highlight { p.sel } else { p.panel })
                 .hover_fill(p.sunk).cursor(Cursor::Pointer).focusable(true).role("button").label(c.name.clone())
                 .child(row().w(0.0).grow(1.0).shrink().child(cut(c.name.clone(), BODY, p.ink)))
                 .child(t(format!("{} open", c.open_tickets), BODY, p.muted))
                 .on_press(move |s: &mut State, tx: &mut Tx| choose_client(s, picked.clone(), tx))
         });
         let none = f.matches.is_empty().then(|| row().px(8.0).h(24.0).items_center().child(t("No client by that name.", BODY, p.muted)));
-        out = out.child(col().w_full().radius(5.0).border(1.0, p.line).clip_y().children(rows).children(none));
+        // Eight rows show; the rest are scrolled to.
+        out = out.child(col().key("client-matches").w_full().max_h(194.0).radius(5.0).border(1.0, p.line).scroll(ScrollSpec::default()).children(rows).children(none));
     }
     out
 }

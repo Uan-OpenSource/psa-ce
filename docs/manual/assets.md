@@ -11,7 +11,9 @@ are set in [Settings > Asset types](settings.md).
   the warranty (**Any warranty**, or ending in 30, 60 or 90 days, or in a year). A state filter
   shows **Active**, **Retired** or **All**.
 - The columns are Name, Client, Node type, Serial, Hostname, Make and model, Location, Warranty,
-  Source, Last seen and Active. Press a column heading to sort by it.
+  Source, Last seen and Active. Press a column heading to sort by it. **Columns** and **Views**
+  work [as on the client list](clients.md#sorting-columns-and-saved-views).
+- Right-click an asset for **Open** and **Retire** or **Restore**.
 - The list is paged 200 at a time: **Previous page** and **Next page**.
 
 ## Buttons above the list
@@ -52,9 +54,11 @@ note that no ticket was opened for them.
 **Imports**, at the bottom, is the history. The last import can be undone while none of its
 assets has changed since.
 
+## Unsaved changes
+
+If you leave the form with changes that are not saved, PSA asks first: **Keep editing** or
+**Leave without saving**.
+
 ## Not in the app yet
 
-The list's columns, saved views and right-click
-menu; and being asked before unsaved changes are
-dropped.
 See [what is missing](../rune.md#still-missing-on-assets).

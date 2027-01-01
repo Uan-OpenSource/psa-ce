@@ -15,23 +15,24 @@ Things the app does not do yet are not listed here: see [docs/rune.md](docs/rune
 
 ## Signing in and working in the app
 
-- First run makes the first administrator, with a name, username and password.
+- First run makes the first administrator, from a person already in the file or someone new, with a username and password, and then leads to Settings, Users.
+- Asks before unsaved changes are dropped: the asset form, a contract and the Settings pages.
 - Sign in with a username and password.
 - Join a team server or work on this computer only, from the sign-in screen.
 - Light and dark themes, or follow the computer's setting.
 - Side menu shows only the screens your role allows.
 - A search box (Ctrl+K) over the tickets, clients, contacts, invoices, quotes and assets your role may open.
-- "+ New" starts a ticket, client, quote, project or asset.
+- "+ New" starts a ticket, client, contact, quote, project or asset; a contact is for the open client.
 - A calendar beside the date boxes; dates can also be typed.
 - Sign out.
-- Keys: N starts a new ticket, Escape goes back, Ctrl+S saves Settings, Our company and a connector page, Ctrl+Enter adds a ticket update.
+- Keys: N starts a new ticket, Escape goes back, Ctrl+S saves Settings, Our company and a connector page, Ctrl+Enter adds a ticket update, Ctrl+Shift+Enter resolves and closes.
 
 ## Tickets
 
-- Queue: open tickets in working order, up to 500 rows, with a search.
+- Queue: open tickets in working order, up to 500 rows, with a search. Coming back to it keeps the place you had scrolled to.
 - Queue views: All, Mine or Unassigned.
 - Queue opens narrowed to a client, board or priority from a client page or a dashboard figure, with a chip to clear it.
-- New ticket: client (type to find), contact, template, title, board, category, priority, assignee and description.
+- New ticket: client (type to find; every match can be scrolled to), contact, template, title, board, category, priority, assignee and description.
 - Ticket templates fill in New ticket (set up in Settings).
 - Ticket page: timeline of updates, with internal notes, public replies and the client's replies.
 - Update kind and canned responses for each update.
@@ -49,7 +50,11 @@ Things the app does not do yet are not listed here: see [docs/rune.md](docs/rune
 - Checklists: add one from a template and tick its items.
 - Linked tickets and linked assets.
 - Charges: add and remove them, and choose what an update's time is charged as.
-- A preview of what the time rules will do before time is logged.
+- A preview of what the time rules will do before time is logged, on an update, and while the timer runs.
+- The client's prepaid hours, overdue invoices and SLA escalations on the ticket.
+- Interactions (calls, emails, meetings, notes) on the ticket, and logging one.
+- The satisfaction survey's answer, with its follow-up ticket.
+- A timer running on another ticket shows at the top of the ticket, and opens it.
 - Merge a ticket into another, and see what was merged in.
 
 ## Schedule
@@ -62,6 +67,7 @@ Things the app does not do yet are not listed here: see [docs/rune.md](docs/rune
 - New entry form: entry kind (such as time off), person, ticket, title, start and end, travel before and after, and a note.
 - Drag a booking to move it, or drag its edge to change its length.
 - Clashes are shown. The entry is saved anyway.
+- Point at a booking to read its times and clashes, and at ⓘ for how to book.
 - Remove an entry, if your role may delete entries. Open its ticket from the form.
 - Export iCal (Day and Week): a read-only calendar file for one person's bookings.
 
@@ -91,6 +97,7 @@ Things the app does not do yet are not listed here: see [docs/rune.md](docs/rune
 ## Clients
 
 - Client list with a search, and a count of open tickets for each client.
+- Sort the list, choose and order its columns, save views (pin and share them), and right-click a client to open it, show its tickets or start a ticket.
 - New client. Edit a client's name and phone.
 - Client page: summary with balance, prepaid hours, credit on account, total invoiced, open tickets and contracts.
 - Add contacts and sites, and edit the client's notes.
@@ -99,13 +106,17 @@ Things the app does not do yet are not listed here: see [docs/rune.md](docs/rune
 - Record usage counts for per-unit contract lines.
 - Add, change and remove recurring tickets.
 - The client's projects and assets; an asset opens on the Assets screen, and Add asset starts one there.
-- Prepaid hours, credit and managed node counts are shown, read only.
+- Sell prepaid hours from the client page; they are billed on the next invoice.
+- Set, change and clear the date a credit on account expires, with how long it has left.
+- Managed node counts: record a count for a month and node type, and see the typed counts.
+- Log a call, email, meeting or note from the client's timeline.
 - Timeline of interactions, tickets and money, with filters and Show more.
 - New ticket and Show tickets buttons go to the Queue for that client.
 
 ## Assets
 
 - Asset list, sortable by column, paged 200 at a time.
+- Choose and order the columns, save views (pin and share them), and right-click an asset to open, retire or restore it.
 - Search by name, serial, hostname, IP and notes.
 - Filters: client, node type, billable, source, warranty ending soon, and state (Active, Retired or All).
 - Add an asset, and edit it.
@@ -159,8 +170,9 @@ Things the app does not do yet are not listed here: see [docs/rune.md](docs/rune
 - Apply the client's credit on account to an invoice.
 - Overdue reminders listed on an invoice. The server sends reminders by email on the days set in Settings. Email has not been tried with a real mail account.
 - Email an invoice, a payment reminder or a credit note, choosing the recipient.
-- Card payments panel: read only. Server/CLI only: with the Stripe connector on, finalized invoices with a balance get a Stripe payment link.
-- Money owed: each client's balance by age (current, 1 to 30 days, 31 to 60 days, over 60), and each client's invoices.
+- Card payments panel (Stripe): the payment link and what was paid by card. Make payment link makes one for the balance due. The server also makes one when the invoice is emailed. Not tried with a real Stripe account.
+- Sort the list by any column, choose and order the columns, save views (pin and share them), and right-click an invoice to open it, open its PDF or show only that client's.
+- Money owed: each client's balance by age (current, 1 to 30 days, 31 to 60 days, over 60), and each client's invoices, opened at the oldest unpaid one.
 
 ## Accounting export
 
@@ -187,7 +199,7 @@ Things the app does not do yet are not listed here: see [docs/rune.md](docs/rune
 
 - First screen after sign-in. Shows only what your roles allow.
 - Banner for each failing integration, with a button to its settings page.
-- Key figure tiles. Press a tile to open its list.
+- Key figure tiles. Press a tile to open its list; point at it to read what it counts.
 - My work: your open, overdue and soonest-due tickets, tickets waiting on us, your hours today and this week, your running timer, and your bookings today and tomorrow.
 - Service: open tickets by board and priority, SLA figures, tickets needing attention, today's counts and averages.
 - Money: unbilled time, overdue invoices, money owed by age, drafts to finalize, paid this month, monthly recurring, and renewals in the next 90 days.
@@ -216,7 +228,7 @@ Things the app does not do yet are not listed here: see [docs/rune.md](docs/rune
 - Level (RMM): devices become assets, active alerts become tickets, and alerts can resolve tickets. Checked on a schedule.
 - Action1: groups mapped to clients. Read only: nothing is sent to Action1 except reads.
 - Email intake: see Email above.
-- Stripe: finalized invoices with a balance get a payment link (server/CLI only). The invoice's card payments panel is read only in the app.
+- Stripe: finalized invoices with a balance get a payment link, from the invoice's card payments panel or when emailed. Not tried with a real Stripe account.
 - Level has been tested with a real account. The other outside services have only been tried against local stand-ins.
 
 ## Agent access, command line and MCP
@@ -244,7 +256,7 @@ Things the app does not do yet are not listed here: see [docs/rune.md](docs/rune
 ## Roles and permissions
 
 - Each person signs in with their own username and password.
-- Users: add a user, set a password, deactivate a user, and set roles.
+- Users: add a user, set a password, deactivate a user, and set roles. The list sorts, with a choice of columns and saved views.
 - Roles: create, edit and delete roles. A permission grid by area (view, create, edit, delete) and named actions.
 - Integration permissions per role, so a role can use or see each connector.
 - The side menu, the dashboard and every screen check the person's roles.

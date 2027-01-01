@@ -304,3 +304,9 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .child(button("add-status", "Add status", false, p).h(28.0).on_press(add)));
     out.child(table).children(retiring(s, layer, p)).child(locked(adding, change))
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.statuses;
+    page.rows.iter().any(Row::changed) || !page.new.name.text.trim().is_empty()
+}

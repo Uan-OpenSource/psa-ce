@@ -148,6 +148,19 @@ pub struct Draft {
 }
 
 impl Draft {
+    /// See `widgets::carry`. Lines are matched by their place.
+    fn carry(&mut self, old: &Draft) {
+        use crate::widgets::carry;
+        carry(&old.title, &mut self.title);
+        carry(&old.valid_until, &mut self.valid_until);
+        carry(&old.notes, &mut self.notes);
+        for (old, new) in old.lines.iter().zip(&mut self.lines) {
+            carry(&old.description, &mut new.description);
+            carry(&old.quantity, &mut new.quantity);
+            carry(&old.price, &mut new.price);
+        }
+    }
+
     fn same(&self, o: &Draft) -> bool {
         (self.client, self.contact, self.lines.len()) == (o.client, o.contact, o.lines.len())
             && [&self.title, &self.valid_until, &self.notes].iter().zip([&o.title, &o.valid_until, &o.notes]).all(|(a, b)| a.text == b.text)
@@ -200,7 +213,11 @@ fn part<T: DeserializeOwned>(cmd: &'static str, args: Value, put: impl FnOnce(&m
 }
 
 fn shown(p: &mut Page, v: View) {
-    p.draft = Some(draft_of(&v.form));
+    let mut draft = draft_of(&v.form);
+    if let Some(old) = p.draft.as_ref().filter(|old| old.id == draft.id) {
+        draft.carry(old);
+    }
+    p.draft = Some(draft);
     p.view = Some(v);
 }
 

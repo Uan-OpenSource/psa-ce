@@ -10,6 +10,17 @@ pub fn input_box(input: El, p: &Pal) -> El {
 }
 
 /// A one-line text field in its frame. `at` finds what it edits; Enter runs `submit`.
+/// Hands a box's contents on to the box rebuilt from a fresh reading. A `TextEdit` holds whether
+/// its box has the cursor, so a new one put in its place would throw the cursor out. The same words
+/// keep the old one, caret and all.
+pub fn carry(old: &TextEdit, new: &mut TextEdit) {
+    if old.text == new.text {
+        *new = old.clone();
+    } else {
+        new.focused = old.focused;
+    }
+}
+
 pub fn field(edit: &TextEdit, key: impl Into<String>, label: &str, hint: &str, p: &Pal, at: impl Fn(&mut State) -> &mut TextEdit + 'static, submit: fn(&mut State)) -> El {
     let key = key.into();
     let input = text_input(edit, BODY).key(key.clone()).label(label.to_string()).color(p.ink).placeholder(hint.to_string(), p.muted).single_line()

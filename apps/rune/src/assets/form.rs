@@ -32,6 +32,8 @@ pub struct Form {
     source: String,
     outside: String,
     hand: Vec<String>,
+    /// What the form held when it was opened.
+    start: String,
 }
 
 impl Form {
@@ -39,7 +41,7 @@ impl Form {
     pub fn of(d: &Detail) -> Form {
         let a = &d.asset;
         let text = |s: &str| TextEdit::new(s.to_string());
-        Form {
+        let mut form = Form {
             id: a.id,
             client: a.client_id,
             kind: a.type_id,
@@ -55,7 +57,21 @@ impl Form {
             source: a.external_source.clone().unwrap_or_default(),
             outside: a.external_id.clone().unwrap_or_default(),
             hand: a.hand_fields.clone(),
-        }
+            start: String::new(),
+        };
+        form.start = form.typed();
+        form
+    }
+
+    /// Everything that can be typed or chosen. A type's field left empty is not a change.
+    fn typed(&self) -> String {
+        let own: Vec<(&String, &String)> = self.own.iter().filter(|o| !o.value.text.is_empty()).map(|o| (&o.name, &o.value.text)).collect();
+        let texts = [&self.name, &self.serial, &self.hostname, &self.manufacturer, &self.model, &self.warranty, &self.notes].map(|e| &e.text);
+        json!([self.client, self.kind, self.location, texts, own]).to_string()
+    }
+
+    pub fn changed(&self) -> bool {
+        self.typed() != self.start
     }
 
     /// Makes room for the fields of the chosen type.
@@ -70,6 +86,9 @@ impl Form {
 }
 
 pub fn new(s: &mut State, tx: &mut Tx) {
+    if crate::leave::unsaved(s) {
+        return crate::leave::ask(s, new);
+    }
     blank(s);
     tx.focus_when_shown("af-name", false);
 }
@@ -80,6 +99,7 @@ pub fn blank(s: &mut State) {
     let kind = a.picks.types.iter().find(|t| !t.retired).map_or(0, |t| t.id);
     let mut form = Form { kind, client: a.client.unwrap_or(0), ..Default::default() };
     form.fields_of(&a.picks.types);
+    form.start = form.typed();
     (a.wanted, a.open) = (None, None);
     a.form = Some(form);
     s.error = None;

@@ -96,3 +96,10 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .child(grid(&[("Person", 180.0), ("Today", 100.0), ("History (from, per hour)", 0.0)], rows, p));
     out.child(table).children(v.can_set.then(|| form(s, v, p, layer)))
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let f = &s.settings.cost_rates;
+    let today = f.view.as_ref().map_or("", |v| v.today.as_str());
+    !f.rate.text.trim().is_empty() || f.view.is_some() && f.from.text.trim() != today
+}

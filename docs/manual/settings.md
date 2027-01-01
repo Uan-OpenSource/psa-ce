@@ -8,7 +8,8 @@ You see only the pages your roles allow. A page you may look at but not change s
 role can look at this but not change it."
 
 Most pages have their own **Save** button. **Ctrl+S** saves **Our company** and a connector's page.
-Moving to another page does not ask about unsaved changes yet.
+If you leave a page with something typed or chosen and not saved, PSA asks first: **Keep
+editing** or **Leave without saving**.
 
 ## The pages
 
@@ -31,7 +32,8 @@ Moving to another page does not ask about unsaved changes yet.
 
 - **My account**: the theme, your own email and your password (**Change password**).
 - **Users**: who can sign in, their roles, their passwords, and deactivating them. Changing them
-  needs the permission to manage users and roles.
+  needs the permission to manage users and roles. The list sorts, and has **Columns** and **Views**
+  [as the client list does](clients.md#sorting-columns-and-saved-views).
 - **Roles**: what each role may do, by area: view, create, edit and delete, and named actions.
   The Admin role can be neither edited nor deleted.
 - **Teams**: groups of people a ticket can be assigned to.

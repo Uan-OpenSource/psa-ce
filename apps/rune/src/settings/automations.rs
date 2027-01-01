@@ -244,3 +244,10 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
     let editing = page.edit.as_ref().map(|e| editor::view(s, v, e, p, layer));
     out.child(rules_card(s, v, p)).children(editing).child(log_card(s, v, p, layer))
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.automations;
+    let keep = page.view.as_ref().is_some_and(|v| page.keep.text.trim() != v.keep_days.to_string());
+    keep || page.edit.as_ref().is_some_and(editor::Edit::changed)
+}

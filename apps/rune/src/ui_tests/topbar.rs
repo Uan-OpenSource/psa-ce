@@ -52,6 +52,34 @@ fn the_new_menu_and_a_calendar() {
 }
 
 #[test]
+fn a_contact_is_made_for_the_open_client() {
+    let mut ui = Ui::start("avery");
+    ui.nav("Clients");
+    let (id, name) = {
+        let r = ui.rows("SELECT id, name FROM clients ORDER BY name DESC LIMIT 1").remove(0);
+        (r[0].clone(), r[1].clone())
+    };
+    ui.click(&format!("client-{id}"));
+    ui.click("new-menu");
+    ui.click("create-contact");
+    ui.check("the form says whose it is", ui.shows(&format!("NEW CONTACT FOR {}", name.to_uppercase())), &name);
+    ui.retype("cf-a", "Open Person");
+    ui.press(Key::Enter);
+    let got = ui.one("SELECT client_id FROM contacts WHERE name = 'Open Person'");
+    ui.check("the contact belongs to the open client", got.as_deref() == Some(id.as_str()), (&got, &id));
+
+    // From another screen it is the client last open there.
+    ui.nav("Queue");
+    ui.click("new-menu");
+    ui.click("create-contact");
+    ui.retype("cf-a", "Second Person");
+    ui.press(Key::Enter);
+    let got = ui.one("SELECT client_id FROM contacts WHERE name = 'Second Person'");
+    ui.check("and from elsewhere too", got.as_deref() == Some(id.as_str()), (&got, &id));
+    ui.finish();
+}
+
+#[test]
 fn signing_out_goes_back_to_sign_in() {
     let mut ui = Ui::start("avery");
     ui.click("sign-out");

@@ -112,3 +112,9 @@ pub fn view(s: &State, p: &Pal) -> El {
     // Adding sits above the list, so it stays where it is however long the list is.
     out.child(locked(adding, change)).child(table)
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.tax;
+    page.rows.iter().any(|r| r.name.text != r.from.region.name || r.rate.text != r.from.rate_input) || !page.name.text.trim().is_empty() || !page.rate.text.trim().is_empty()
+}

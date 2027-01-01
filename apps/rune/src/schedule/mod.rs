@@ -8,7 +8,7 @@ pub mod dates;
 mod form;
 mod grid;
 mod toolbar;
-mod sort;
+pub(crate) mod sort;
 mod unscheduled;
 
 use crate::backend::{Ask, SAVE_UI_PREFS, UI_PREFS};

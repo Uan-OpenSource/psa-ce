@@ -114,3 +114,9 @@ pub fn view(s: &State, p: &Pal) -> El {
         .child(button("add-work-type", "Add work type", false, p).h(28.0).on_press(add)));
     out.child(table).child(locked(adding, change))
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.work_types;
+    page.rows.iter().any(|r| r.name.text != r.from.name || r.billable != r.from.billable) || !page.new.text.trim().is_empty() || page.new_unbilled
+}

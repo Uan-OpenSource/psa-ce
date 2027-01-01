@@ -222,3 +222,10 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
     // Adding sits above the list, so it stays where it is however long the list is.
     out.child(locked(adding(s, p, layer), change)).child(table)
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.charge_items;
+    let n = &page.new;
+    page.rows.iter().any(Row::changed) || [&n.name, &n.cost, &n.price].iter().any(|e| !e.text.trim().is_empty())
+}

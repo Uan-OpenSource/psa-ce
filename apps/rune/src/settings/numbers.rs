@@ -25,6 +25,8 @@ pub struct View {
 #[derive(Default)]
 pub struct Numbers {
     loaded: bool,
+    /// The boxes as they were read.
+    saved: (String, String),
     prefix: TextEdit,
     digits: TextEdit,
     /// The next reference as stored.
@@ -49,6 +51,7 @@ pub fn parts() -> Vec<Part<Settings>> {
         f.loaded = true;
         f.prefix = TextEdit::new(v.numbering.prefix);
         f.digits = TextEdit::new(v.numbering.digits.to_string());
+        f.saved = (f.prefix.text.clone(), f.digits.text.clone());
         f.preview = Some(v.next_ref.clone());
         f.next = v.next_ref;
     })]
@@ -102,4 +105,10 @@ pub fn view(s: &State, p: &Pal) -> El {
         .child(labelled("Next ticket", t(f.preview.clone().unwrap_or_else(|| "—".to_string()), STRONG, p.ink), p))
         .child(labelled("Next ticket today", t(f.next.clone(), BODY, p.muted), p))
         .child(labelled("", locked(button("save-numbering", "Save numbering", true, p).h(28.0).on_press(submit), change), p)))
+}
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let f = &s.settings.numbers;
+    f.loaded && (f.prefix.text != f.saved.0 || f.digits.text != f.saved.1)
 }

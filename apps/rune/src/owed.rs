@@ -1,5 +1,5 @@
 //! Money owed by age: every client that owes, by days past the due date. A client opens their
-//! invoices.
+//! invoices, at the oldest unpaid one.
 
 use crate::State;
 use crate::backend::Ask;
@@ -70,7 +70,7 @@ pub fn view(s: &State, p: &Pal) -> El {
             let id = r.client_id;
             line(format!("owed-{id}"), p).hover_fill(p.sunk).cursor(Cursor::Pointer).focusable(true).role("button").label(format!("Invoices of {}", r.client))
                 .children(cells(r, cut(r.client.clone(), BODY, p.ink), p))
-                .on_press(move |s: &mut State| crate::invoices::open_on(s, Some(id), "", None))
+                .on_press(move |s: &mut State| crate::invoices::open_oldest_unpaid(s, id))
         });
         let none = v.rows.is_empty().then(|| line("none".into(), p).child(t("Nobody owes anything.", BODY, p.muted)));
         let sum = line("sum".into(), p).children(cells(&v.sum, cut(v.sum.client.clone(), STRONG, p.ink), p));

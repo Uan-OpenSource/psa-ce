@@ -21,6 +21,8 @@ beside it.
 - To book an unscheduled ticket, drag it onto a time in the calendar, or press its **Book**
   button, which opens the entry form with the ticket filled in. The server books it and says
   what it did.
+- Point at a booking to read its times and clashes; point at ⓘ beside **Unscheduled** for how to
+  book.
 - **Unscheduled** (with the count) hides or shows the list. Its layout is **Side**, **Table** or
   **Drawer**. Its filters are **Mine**, **Unassigned** and **All**, and it has a search box.
 - Press a ticket's reference to open it.
@@ -37,5 +39,5 @@ A clash is shown, not refused: the entry is saved either way. The buttons are **
 
 ## Not in the app yet
 
-Time pickers, the text shown when pointing at a block, and widening a clashing day in Week. The full list is in
+Time pickers, and widening a clashing day in Week. The full list is in
 [what is missing](../rune.md#still-missing-on-the-schedule).

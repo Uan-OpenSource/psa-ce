@@ -270,3 +270,22 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .children(page.template.as_ref().map(|f| locked(template_form(s, f, p, layer), change)));
     out.child(lists).child(templates)
 }
+
+/// Typed here and not saved: leaving the page would drop it.
+pub fn unsaved(s: &State) -> bool {
+    let page = &s.settings.ticket_templates;
+    let list = page.list.as_ref().is_some_and(|f| match page.lists.iter().find(|c| c.id == f.id) {
+        Some(c) => f.name.text != c.name || f.items.text != c.items.join("\n") || f.retired != c.retired,
+        None => !f.name.text.is_empty() || !f.items.text.is_empty(),
+    });
+    // The drop-downs and ticks write into `from`, so it is compared with the stored one.
+    let template = page.template.as_ref().is_some_and(|f| {
+        let x = &f.from;
+        match page.templates.iter().find(|t| t.id == x.id) {
+            Some(t) => f.name.text != t.name || f.title.text != t.title || f.note.text != t.description || x.board_id != t.board_id
+                || x.priority_id != t.priority_id || x.checklist_ids != t.checklist_ids || x.retired != t.retired,
+            None => !f.name.text.is_empty() || !f.title.text.is_empty() || !f.note.text.is_empty() || !x.checklist_ids.is_empty(),
+        }
+    });
+    list || template
+}

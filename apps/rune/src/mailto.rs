@@ -24,7 +24,9 @@ impl To {
     /// The server lists the best one first, which is offered while nothing is typed.
     pub fn offer(&mut self, list: Vec<Recipient>) {
         if self.address.text.is_empty() {
-            self.address = TextEdit::new(list.first().map_or_else(String::new, |r| r.email.clone()));
+            let mut address = TextEdit::new(list.first().map_or_else(String::new, |r| r.email.clone()));
+            crate::widgets::carry(&self.address, &mut address);
+            self.address = address;
         }
         self.list = list;
     }

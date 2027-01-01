@@ -49,6 +49,15 @@ struct Items {
     items: Vec<Priced>,
 }
 
+/// The client's prepaid hour block.
+#[derive(Deserialize, Clone)]
+pub struct Prepaid {
+    /// "7h 05m left".
+    pub balance: String,
+    /// Said when it is low or used faster than it is bought, or "".
+    pub alert_text: String,
+}
+
 #[derive(Deserialize, Clone)]
 pub struct Preview {
     pub has_rule: bool,
@@ -76,6 +85,8 @@ pub struct Charges {
     pub update_item: Option<i64>,
     log: Asked,
     update: Asked,
+    /// What stopping the running timer now would make.
+    timer: Asked,
 }
 
 fn can(s: &State, key: &str) -> bool {
@@ -163,6 +174,10 @@ pub fn section_rows(s: &State, d: &Detail, p: &Pal, layer: &mut Vec<El>) -> Vec<
     if out.is_empty() {
         out.push(t("Nothing charged.", BODY, p.muted).key("no-charges"));
     }
+    if let Some(v) = &d.prepaid {
+        out.insert(0, col().key("prepaid").w_full().child(t(format!("Prepaid hours: {}", v.balance), BODY, p.ink).key("prepaid-balance"))
+            .children((!v.alert_text.is_empty()).then(|| t(v.alert_text.clone(), BODY, p.bad).key("prepaid-alert").wrap())));
+    }
     let may = open && can(s, "charges.create") && !c.items.is_empty();
     if !d.uncharged_text.is_empty() {
         out.push(t(d.uncharged_text.clone(), BODY, p.bad).key("uncharged").wrap());
@@ -213,6 +228,10 @@ fn shown(a: &Asked, key: &str, p: &Pal) -> Option<El> {
         .children(v.note_problem.as_ref().map(|x| t(x.clone(), BODY, p.bad).key("note-problem").wrap())))
 }
 
+pub fn timer_preview(s: &State, p: &Pal) -> Option<El> {
+    shown(&s.ticket.charges.timer, "timer-preview", p)
+}
+
 pub fn log_preview(s: &State, p: &Pal) -> Option<El> {
     shown(&s.ticket.charges.log, "log-preview", p)
 }
@@ -232,7 +251,7 @@ fn typed(text: &str) -> Option<i64> {
     text.trim().parse().ok().filter(|m| *m > 0)
 }
 
-/// Asks for the two previews again when what they are of has changed.
+/// Asks for the previews again when what they are of has changed.
 pub fn tick(s: &mut State) {
     if !can(s, "time.create") || s.ticket.detail.is_none() {
         return;
@@ -241,14 +260,21 @@ pub fn tick(s: &mut State) {
     let log = typed(&s.ticket.minutes.text).map_or(Value::Null, |m| {
         json!({ "ticketId": id, "minutes": m, "workTypeId": work_type(s), "chargeItemId": null, "note": s.ticket.time_note.text })
     });
-    let running = s.ticket.detail.as_ref().is_some_and(|d| d.running_timer.is_some());
-    let timer = s.ticket.use_timer && running;
+    let running = s.ticket.detail.as_ref().and_then(|d| d.running_timer.as_ref());
+    // "minute" is not sent: it has the verdict asked for again as the timer runs on.
+    let stopped = running.map_or(Value::Null, |r| {
+        json!({ "ticketId": id, "minutes": null, "workTypeId": null, "chargeItemId": null, "note": r.note, "minute": (s.ticket.now - r.started_at) / 60 })
+    });
+    let timer = s.ticket.use_timer && running.is_some();
     let minutes = typed(&s.ticket.update_minutes.text);
     let update = if timer || minutes.is_some() {
         json!({ "ticketId": id, "minutes": if timer { None } else { minutes }, "workTypeId": work_type(s), "chargeItemId": s.ticket.charges.update_item, "note": s.ticket.note.text })
     } else {
         Value::Null
     };
+    if stopped != s.ticket.charges.timer.args {
+        ask(s, stopped, |c| &mut c.timer);
+    }
     if log != s.ticket.charges.log.args {
         ask(s, log, |c| &mut c.log);
     }
@@ -265,6 +291,10 @@ fn ask(s: &mut State, args: Value, at: fn(&mut Charges) -> &mut Asked) {
         return;
     }
     let sent = args.clone();
+    let mut args = args;
+    if let Some(o) = args.as_object_mut() {
+        o.remove("minute");
+    }
     s.ask("time_preview", args, move |s, v: Preview| {
         let a = at(&mut s.ticket.charges);
         if a.args == sent {

@@ -1,8 +1,9 @@
-//! Changing what a client is billed by: the schedule, tax region, terms and billing email, the
-//! recurring invoice plan, and usage counts. Each card's form is open until it is saved or
-//! cancelled; a refusal leaves what was typed.
+//! Changing what a client is billed by and has with us: the schedule, tax region, terms and
+//! billing email, the recurring invoice plan, usage counts, prepaid hours, a credit's expiry and
+//! node counts. Each card's form is open until it is saved or cancelled; a refusal leaves what was
+//! typed.
 
-use super::money::{Money, Plan};
+use super::money::{CreditRow, Money, NodeLine, Plan};
 use super::{can, reload};
 use crate::State;
 use crate::theme::*;
@@ -18,6 +19,27 @@ pub struct Edit {
     pub billing: Option<BillingForm>,
     pub plan: Option<PlanForm>,
     pub count: Option<CountForm>,
+    /// The hours to sell, while that form is open.
+    pub sell: Option<TextEdit>,
+    pub expiry: Option<ExpiryForm>,
+    pub nodes: Option<NodeForm>,
+}
+
+#[derive(Default)]
+pub struct ExpiryForm {
+    pub credit: i64,
+    /// Which credit, in words.
+    pub of: String,
+    pub on: TextEdit,
+}
+
+#[derive(Default)]
+pub struct NodeForm {
+    pub line: i64,
+    pub kind: i64,
+    pub month: TextEdit,
+    pub units: TextEdit,
+    pub note: TextEdit,
 }
 
 #[derive(Default)]
@@ -306,4 +328,141 @@ pub(super) fn usage(s: &State, line: i64, next_month: &str, p: &Pal) -> Option<E
             clear(s);
             s.clients.page.edit.count = None;
         })))
+}
+
+fn hours(s: &mut State) -> &mut TextEdit {
+    s.clients.page.edit.sell.get_or_insert_default()
+}
+
+fn sell_it(s: &mut State) {
+    let Some(f) = &s.clients.page.edit.sell else { return };
+    let args = json!({ "clientId": s.clients.page.id, "hours": f.text });
+    s.change("sell_prepaid", args, |s, words: String| {
+        s.clients.page.edit.sell = None;
+        s.note = Some(words);
+        reload(s);
+    });
+}
+
+/// The Prepaid hours card's button, and its form while open.
+pub(super) fn sell(s: &State, p: &Pal) -> Option<El> {
+    if !can(s, "invoices.create") {
+        return None;
+    }
+    let Some(f) = &s.clients.page.edit.sell else {
+        return Some(row().key("sell").child(button("sell-hours", "Sell hours", false, p).h(28.0).on_press(|s: &mut State| {
+            clear(s);
+            s.clients.page.edit.sell = Some(TextEdit::default());
+        })));
+    };
+    Some(row().key("sell-form").w_full().gap(8.0).items_center().flex_wrap()
+        .child(t("Sell", BODY, p.muted))
+        .child(field(f, "ph-hours", "Prepaid hours to sell", "10", p, hours, sell_it).w(80.0))
+        .child(t("hours", BODY, p.muted))
+        .child(button("ph-save", "Sell block", true, p).h(28.0).on_press(sell_it))
+        .child(button("ph-cancel", "Cancel", false, p).h(28.0).on_press(|s: &mut State| {
+            clear(s);
+            s.clients.page.edit.sell = None;
+        }))
+        .child(t("Billed on the next invoice; contract labour draws them down.", BODY, p.muted).wrap()))
+}
+
+fn expiry(s: &mut State) -> &mut ExpiryForm {
+    s.clients.page.edit.expiry.get_or_insert_default()
+}
+
+/// Sets the date of a credit; an empty one clears it.
+fn send_expiry(s: &mut State, credit: i64, on: String) {
+    s.change("set_credit_expiry", json!({ "creditId": credit, "expiresOn": on }), move |s, words: String| {
+        if s.clients.page.edit.expiry.as_ref().is_some_and(|f| f.credit == credit) {
+            s.clients.page.edit.expiry = None;
+        }
+        s.note = Some(words);
+        reload(s);
+    });
+}
+
+fn save_expiry(s: &mut State) {
+    let Some(f) = &s.clients.page.edit.expiry else { return };
+    let (credit, on) = (f.credit, f.on.text.trim().to_string());
+    send_expiry(s, credit, on);
+}
+
+/// Under a credit that has something left to expire: set or change its date, or clear it.
+pub(super) fn expiry_buttons(s: &State, r: &CreditRow, p: &Pal) -> Option<El> {
+    let open = r.made && r.entry.left > 0 && !matches!(r.expiry_state.as_str(), "lapsed" | "expired");
+    if !open || !can(s, "action.manage_credit_expiry") {
+        return None;
+    }
+    let id = r.entry.id;
+    let dated = !r.expires.is_empty();
+    let on = r.entry.expires_on.clone().unwrap_or_default();
+    let of = format!("{} of {}, {} left", r.what, r.date, r.left);
+    let words = if dated { "Change expiry" } else { "Set expiry" };
+    Some(row().key("expiry").gap(6.0).flex_wrap()
+        .child(button(format!("expiry-{id}"), words, false, p).h(22.0).label(format!("{words}: {of}")).on_press(move |s: &mut State| {
+            clear(s);
+            s.clients.page.edit.expiry = Some(ExpiryForm { credit: id, of: of.clone(), on: TextEdit::new(on.clone()) });
+        }))
+        .children(dated.then(|| {
+            button(format!("clear-expiry-{id}"), "Clear", false, p).h(22.0).label(format!("Clear expiry: {} of {}", r.what, r.date)).on_press(move |s: &mut State| send_expiry(s, id, String::new()))
+        })))
+}
+
+/// Under the credit lines, while a date is being set.
+pub(super) fn expiry_form(s: &State, p: &Pal) -> Option<El> {
+    let f = s.clients.page.edit.expiry.as_ref()?;
+    let date = field(&f.on, "ce-date", "Credit expiry date", "2027-01-31", p, |s| &mut expiry(s).on, save_expiry).w(120.0);
+    Some(row().key("expiry-form").w_full().gap(8.0).items_center().flex_wrap()
+        .child(t(format!("{}: usable through", f.of), BODY, p.muted))
+        .child(crate::picker::beside(date, "ce-date", &f.on.text, p, |s: &mut State| &mut expiry(s).on))
+        .child(button("ce-save", "Save date", true, p).h(28.0).on_press(save_expiry))
+        .child(button("ce-cancel", "Cancel", false, p).h(28.0).on_press(|s: &mut State| {
+            clear(s);
+            s.clients.page.edit.expiry = None;
+        })))
+}
+
+fn nodes(s: &mut State) -> &mut NodeForm {
+    s.clients.page.edit.nodes.get_or_insert_default()
+}
+
+fn record_nodes(s: &mut State) {
+    let Some(f) = &s.clients.page.edit.nodes else { return };
+    let args = json!({ "lineId": f.line, "typeId": f.kind, "month": f.month.text.trim(), "units": f.units.text, "note": f.note.text });
+    s.change("record_node_count", args, |s, words: String| {
+        s.clients.page.edit.nodes = None;
+        s.note = Some(words);
+        reload(s);
+    });
+}
+
+/// Under a managed nodes line: the button to record a count, and its form while open.
+pub(super) fn node_count(s: &State, l: &NodeLine, p: &Pal, layer: &mut Vec<El>) -> Option<El> {
+    if !can(s, "nodes.edit") {
+        return None;
+    }
+    let line = l.line_id;
+    let Some(f) = s.clients.page.edit.nodes.as_ref().filter(|f| f.line == line) else {
+        let month = l.next_month.clone();
+        let kind = l.types.first()?.id;
+        return Some(row().key("record").child(button(format!("nodes-count-{line}"), "Record a count", false, p).h(24.0).on_press(move |s: &mut State| {
+            clear(s);
+            s.clients.page.edit.nodes = Some(NodeForm { line, kind, month: TextEdit::new(month.clone()), ..Default::default() });
+        })));
+    };
+    let chosen = l.types.iter().find(|x| x.id == f.kind).map(|x| x.name.clone()).unwrap_or_default();
+    let types = l.types.iter().map(|x| (x.name.clone(), x.id)).collect();
+    Some(row().key("node-form").w_full().gap(8.0).items_center().flex_wrap()
+        .child(t("For", BODY, p.muted))
+        .child(field(&f.month, "nc-month", "Node count month", "2027-01", p, |s| &mut nodes(s).month, record_nodes).w(90.0))
+        .child(pick(s, layer, "nc-type", "Node type", chosen, types, p, |s, v| nodes(s).kind = v).w(160.0))
+        .child(field(&f.units, "nc-units", "Node count", "Count", p, |s| &mut nodes(s).units, record_nodes).w(80.0))
+        .child(field(&f.note, "nc-note", "Node count note", "Why it differs from the assets", p, |s| &mut nodes(s).note, record_nodes).w(260.0))
+        .child(button("nc-save", "Record", true, p).h(28.0).on_press(record_nodes))
+        .child(button("nc-cancel", "Cancel", false, p).h(28.0).on_press(|s: &mut State| {
+            clear(s);
+            s.clients.page.edit.nodes = None;
+        }))
+        .child(t("A typed count bills instead of the asset count for that month only.", BODY, p.muted).wrap()))
 }
