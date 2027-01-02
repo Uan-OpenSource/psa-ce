@@ -459,10 +459,13 @@ fn recurring_tickets_open_on_the_servers_beat_once() {
     assert!(refused(s.call(B, None, "save_recurring_ticket", &json!({ "item": item })), "Ticket setup: create"));
     assert!(s.call(B, None, "recurring_tickets", &json!({ "clientId": client })).is_ok(), "a technician may look");
     let id = s.call(A, None, "save_recurring_ticket", &json!({ "item": item })).unwrap().as_i64().unwrap();
+    let next = |s: &Server| s.call(A, None, "recurring_tickets", &json!({ "clientId": client })).unwrap()["items"].as_array().unwrap().iter().find(|x| x["item"]["id"] == id).unwrap()["next"].as_str().unwrap().to_string();
+    let before = next(&s);
     let count = |s: &Server| s.call(A, None, "recurring_ticket_runs", &json!({ "id": id })).unwrap().as_array().unwrap().iter().filter(|r| !r["ticket_id"].is_null()).count();
     s.tick(now());
     if day <= 28 {
         assert_eq!(count(&s), 1, "opened on its day by the server");
+        assert_ne!(next(&s), before, "once today's has opened, the next one is later");
         s.tick(now() + 30);
         assert_eq!(count(&s), 1, "once");
         let runs = s.call(A, None, "recurring_ticket_runs", &json!({ "id": id })).unwrap();

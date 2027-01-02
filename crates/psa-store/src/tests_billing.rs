@@ -626,7 +626,8 @@ fn client_summary_brings_every_part_together() {
     let s = d.client_summary(c, NOW).unwrap();
     assert_eq!(s.client.notes, "Key at reception.");
     assert_eq!((s.tickets.open, s.tickets.overdue), (2, 2), "the old one is past its SLA, the new one past its due date");
-    assert_eq!(s.tickets.oldest[0].title, "Printer", "oldest first");
+    assert_eq!(s.tickets.late[0].title, "Printer", "oldest first");
+    assert!(s.tickets.oldest.is_empty(), "both are listed as late, so neither is listed again");
     assert_eq!(s.tickets.late.last().map(|t| t.id), Some(late));
     assert_eq!(s.owed, Ageing { days_1_30: 33_656 - 10_000, total: 23_656, ..Ageing::default() }, "due Dec 1, part paid");
     assert_eq!(s.unbilled, UnbilledSummary { pieces: 2, minutes: 65, amount: hourly_amount(50, 12_500), uncovered_minutes: 15 });

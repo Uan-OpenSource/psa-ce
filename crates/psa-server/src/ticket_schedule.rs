@@ -48,9 +48,11 @@ pub(crate) fn recurring_tickets(s: &Ctx, client_id: Option<Id>) -> R<RecurringTi
     for r in d.recurring_tickets(client_id)? {
         let runs = d.recurring_ticket_runs(r.id)?;
         let latest = runs.first();
+        // Today's occurrence is not the next one once it has been handled.
+        let from = latest.and_then(|x| parse_date(&x.occurs_on).ok()).and_then(|d| d.succ_opt()).map_or(today, |d| d.max(today));
         items.push(RecurringTicketView {
             schedule: fmt_schedule(&r),
-            next: if r.enabled { next_occurrence(&r, today).map(fmt_date_short).unwrap_or_default() } else { "Off".into() },
+            next: if r.enabled { next_occurrence(&r, from).map(fmt_date_short).unwrap_or_default() } else { "Off".into() },
             last: latest.map(|x| format!("{}: {}", parse_date(&x.occurs_on).map(fmt_date_short).unwrap_or_default(), x.note)),
             last_ticket_id: runs.iter().find_map(|x| x.ticket_id),
             item: r,

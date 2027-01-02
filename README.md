@@ -26,10 +26,10 @@ them.
 
 | System | File |
 |---|---|
-| Windows 11 | [PSA-Sample_0.2.0_x64-setup.exe](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.2.0/PSA-Sample_0.2.0_x64-setup.exe) |
-| Linux (x86_64) | [PSA-Sample_0.2.0_amd64.AppImage](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.2.0/PSA-Sample_0.2.0_amd64.AppImage) |
+| Windows 11 | [PSA-Sample_0.2.1_x64-setup.exe](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.2.1/PSA-Sample_0.2.1_x64-setup.exe) |
+| Linux (x86_64) | [PSA-Sample_0.2.1_amd64.AppImage](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.2.1/PSA-Sample_0.2.1_amd64.AppImage) |
 
-This is the **sample app**, with invented data. The files are not signed, so your system may warn you: compare the checksum with [SHA256SUMS](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.2.0/SHA256SUMS) before you open one. On Linux, make the file executable first (`chmod +x`). Older and newer versions are on the [releases page](https://github.com/Uan-OpenSource/psa-ce/releases). For anything else, [build it yourself](docs/building.md).
+This is the **sample app**, with invented data. The files are not signed, so your system may warn you: compare the checksum with [SHA256SUMS](https://github.com/Uan-OpenSource/psa-ce/releases/download/v0.2.1/SHA256SUMS) before you open one. On Linux, make the file executable first (`chmod +x`). Older and newer versions are on the [releases page](https://github.com/Uan-OpenSource/psa-ce/releases). For anything else, [build it yourself](docs/building.md).
 
 ## What it does
 

@@ -151,7 +151,8 @@ fn types_card(s: &State, v: &View, p: &Pal) -> El {
         } else {
             let was = x.name.clone();
             button(format!("rename-{id}"), "Rename", false, p).label(format!("Rename {}", x.name)).on_press(move |s: &mut State| {
-                s.settings.node_types.renaming = Some((id, TextEdit::new(was.clone())));
+                let (lost, was) = (renamed(s), was.clone());
+                crate::leave::swap(s, lost, move |s| s.settings.node_types.renaming = Some((id, TextEdit::new(was))));
             })
         };
         let (other, retired) = (x.clone(), x.retired);
@@ -234,9 +235,14 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         .child(col().key("rmm").w(0.0).grow(1.0).shrink().child(rmm_card(s, v, p, layer))))
 }
 
+/// A name being changed differs from the stored one.
+fn renamed(s: &State) -> bool {
+    let page = &s.settings.node_types;
+    page.renaming.as_ref().is_some_and(|(id, typed)| page.view.iter().flat_map(|v| &v.types).any(|t| t.id == *id && typed.text.trim() != t.name))
+}
+
 /// Typed here and not saved: leaving the page would drop it.
 pub fn unsaved(s: &State) -> bool {
     let page = &s.settings.node_types;
-    let renamed = page.renaming.as_ref().is_some_and(|(id, typed)| page.view.iter().flat_map(|v| &v.types).any(|t| t.id == *id && typed.text.trim() != t.name));
-    renamed || !page.pattern.text.trim().is_empty() || !page.new.text.trim().is_empty()
+    renamed(s) || !page.pattern.text.trim().is_empty() || !page.new.text.trim().is_empty()
 }

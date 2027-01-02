@@ -227,6 +227,10 @@ pub fn signin_view(s: &State, p: &Pal) -> El {
     if s.team.joining {
         return centred(card(p).child(join_form(s, p)), p);
     }
+    // An error is shown with the box, so that it is never "Opening" for good.
+    if !s.signin.known && s.error.is_none() {
+        return crate::signin::opening(p);
+    }
     crate::signin::view(s, p, (!s.signin.first_run).then(|| bar(s, p)).flatten())
 }
 
@@ -237,10 +241,12 @@ fn status(mode: &str, problem: Option<&str>) -> TeamStatus {
 }
 
 pub fn scene_signin(s: &mut State) {
+    s.signin.known = true;
     s.team.status = Some(status("solo", None));
 }
 
 pub fn scene_join(s: &mut State) {
+    s.signin.known = true;
     s.team.status = Some(status("solo", None));
     s.team.joining = true;
     s.team.address = TextEdit::new("192.168.1.20:47320".to_string());
@@ -248,6 +254,7 @@ pub fn scene_join(s: &mut State) {
 }
 
 pub fn scene_team(s: &mut State) {
+    s.signin.known = true;
     s.team.status = Some(status("team", None));
 }
 

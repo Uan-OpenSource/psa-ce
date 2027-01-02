@@ -63,7 +63,7 @@ pub fn summarize_unbilled(rows: &[UnbilledTime]) -> UnbilledSummary {
 pub struct TicketsSummary {
     pub open: i64,
     pub overdue: i64,
-    /// Oldest first, at most `SUMMARY_TICKETS`.
+    /// Oldest first, without those listed in `late`, at most `SUMMARY_TICKETS`.
     pub oldest: Vec<TicketRow>,
     /// Running late, oldest first, at most `SUMMARY_TICKETS`.
     pub late: Vec<TicketRow>,
@@ -80,11 +80,12 @@ pub fn is_late(t: &TicketRow) -> bool {
 pub fn summarize_tickets(open: &[TicketRow]) -> TicketsSummary {
     let mut by_age: Vec<&TicketRow> = open.iter().collect();
     by_age.sort_by(|a, b| b.age_min.cmp(&a.age_min).then(a.id.cmp(&b.id)));
+    let late: Vec<TicketRow> = by_age.iter().filter(|t| is_late(t)).take(SUMMARY_TICKETS).map(|t| (*t).clone()).collect();
     TicketsSummary {
         open: open.len() as i64,
         overdue: open.iter().filter(|t| is_late(t)).count() as i64,
-        oldest: by_age.iter().take(SUMMARY_TICKETS).map(|t| (*t).clone()).collect(),
-        late: by_age.iter().filter(|t| is_late(t)).take(SUMMARY_TICKETS).map(|t| (*t).clone()).collect(),
+        oldest: by_age.iter().filter(|t| !late.iter().any(|l| l.id == t.id)).take(SUMMARY_TICKETS).map(|t| (*t).clone()).collect(),
+        late,
     }
 }
 
@@ -138,7 +139,7 @@ mod tests {
         let open: Vec<TicketRow> = (1..=8).map(|i| row(i, i * 100, i == 2, i == 7)).collect();
         let s = summarize_tickets(&open);
         assert_eq!((s.open, s.overdue), (8, 2), "late: an SLA clock or the due date passed");
-        assert_eq!(s.oldest.iter().map(|t| t.id).collect::<Vec<_>>(), vec![8, 7, 6, 5, 4]);
+        assert_eq!(s.oldest.iter().map(|t| t.id).collect::<Vec<_>>(), vec![8, 6, 5, 4, 3], "one listed as late is not listed again");
         assert_eq!(s.late.iter().map(|t| t.id).collect::<Vec<_>>(), vec![7, 2]);
         assert_eq!(summarize_tickets(&[]), TicketsSummary::default());
     }

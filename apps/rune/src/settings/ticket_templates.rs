@@ -230,12 +230,15 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
     let rows = page.lists.iter().map(|c| {
         let id = c.id;
         let open = edit(format!("edit-list-{id}"), format!("Edit checklist {}", c.name)).on_press(move |s: &mut State| {
-            s.error = None;
-            s.note = None;
-            let page = &mut s.settings.ticket_templates;
-            if let Some(c) = page.lists.iter().find(|c| c.id == id) {
-                page.list = Some(ListForm { id, name: TextEdit::new(c.name.clone()), items: TextEdit::new(c.items.join("\n")), retired: c.retired });
-            }
+            let lost = list_changed(s);
+            crate::leave::swap(s, lost, move |s| {
+                s.error = None;
+                s.note = None;
+                let page = &mut s.settings.ticket_templates;
+                if let Some(c) = page.lists.iter().find(|c| c.id == id) {
+                    page.list = Some(ListForm { id, name: TextEdit::new(c.name.clone()), items: TextEdit::new(c.items.join("\n")), retired: c.retired });
+                }
+            });
         });
         let cells = vec![cut(c.name.clone(), STRONG, p.ink), cut(format!("{} items", c.items.len()), BODY, p.muted), t(if c.retired { "Retired" } else { "" }, BODY, p.muted), locked(open, change)];
         (format!("list-{id}"), cells)
@@ -253,7 +256,8 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         let id = x.id;
         let open = edit(format!("edit-template-{id}"), format!("Edit template {}", x.name)).on_press(move |s: &mut State| {
             if let Some(x) = s.settings.ticket_templates.templates.iter().find(|x| x.id == id).cloned() {
-                new_template(s, x);
+                let lost = template_changed(s);
+                crate::leave::swap(s, lost, move |s| new_template(s, x));
             }
         });
         let names: Vec<&str> = x.checklist_ids.iter().filter_map(|c| page.lists.iter().find(|l| l.id == *c)).map(|l| l.name.as_str()).collect();
@@ -273,19 +277,26 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
 
 /// Typed here and not saved: leaving the page would drop it.
 pub fn unsaved(s: &State) -> bool {
+    list_changed(s) || template_changed(s)
+}
+
+fn list_changed(s: &State) -> bool {
     let page = &s.settings.ticket_templates;
-    let list = page.list.as_ref().is_some_and(|f| match page.lists.iter().find(|c| c.id == f.id) {
+    page.list.as_ref().is_some_and(|f| match page.lists.iter().find(|c| c.id == f.id) {
         Some(c) => f.name.text != c.name || f.items.text != c.items.join("\n") || f.retired != c.retired,
         None => !f.name.text.is_empty() || !f.items.text.is_empty(),
-    });
+    })
+}
+
+fn template_changed(s: &State) -> bool {
+    let page = &s.settings.ticket_templates;
     // The drop-downs and ticks write into `from`, so it is compared with the stored one.
-    let template = page.template.as_ref().is_some_and(|f| {
+    page.template.as_ref().is_some_and(|f| {
         let x = &f.from;
         match page.templates.iter().find(|t| t.id == x.id) {
             Some(t) => f.name.text != t.name || f.title.text != t.title || f.note.text != t.description || x.board_id != t.board_id
                 || x.priority_id != t.priority_id || x.checklist_ids != t.checklist_ids || x.retired != t.retired,
             None => !f.name.text.is_empty() || !f.title.text.is_empty() || !f.note.text.is_empty() || !x.checklist_ids.is_empty(),
         }
-    });
-    list || template
+    })
 }

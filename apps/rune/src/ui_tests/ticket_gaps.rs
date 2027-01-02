@@ -140,6 +140,8 @@ fn ctrl_shift_enter_resolves_and_closes() {
 #[test]
 fn going_back_to_the_queue_keeps_the_place() {
     let mut ui = Ui::start("avery");
+    // The server's beat opens a due recurring ticket, which would add a row above on a slow run.
+    ui.write_data("UPDATE recurring_tickets SET enabled = 0");
     ui.click("nav-Queue");
     let rows: Vec<String> = ui.keys("t").into_iter().filter(|k| k[1..].parse::<u32>().is_ok()).collect();
     let far = rows.get(60).cloned().expect("a long queue");

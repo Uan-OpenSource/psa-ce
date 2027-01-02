@@ -17,6 +17,7 @@ pub fn first_key(ui: &Ui, prefix: &str) -> String {
 pub fn sign_in_again(ui: &mut Ui, who: &str) {
     ui.rt.state.me = None;
     ui.rt.state.signin = Default::default();
+    ui.rt.state.signin.known = true;
     ui.settle();
     ui.retype("username", who);
     ui.retype("password", super::PASSWORD);

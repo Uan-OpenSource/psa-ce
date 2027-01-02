@@ -3,6 +3,15 @@
 use super::{PASSWORD, Ui};
 use rune::Key;
 
+#[test]
+fn no_sign_in_box_is_shown_before_it_is_known_which_is_needed() {
+    let _folder = Ui::first_run();
+    let mut rt = crate::app().headless_runtime(super::SIZE, rune::Env::new(true, 1.0));
+    rt.frame(super::DT);
+    let shown: Vec<String> = rt.elements().into_iter().filter_map(|e| e.key).collect();
+    assert!(shown.iter().any(|k| k == "opening") && !shown.iter().any(|k| k == "signin"), "{shown:?}");
+}
+
 // PSA Live starts with no sample people; its own first run is checked in `live.rs`.
 #[cfg(not(feature = "live"))]
 #[test]

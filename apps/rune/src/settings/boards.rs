@@ -174,6 +174,29 @@ fn select(s: &mut State, id: i64) {
     }
 }
 
+/// The open board's name, priority, tech or manager have been typed over.
+fn changed(b: &Boards) -> bool {
+    let board = b.edit.as_ref().is_some_and(|e| e.name.text.trim() != e.from.name || e.priority != e.from.default_priority_id || e.tech != e.from.default_tech_id);
+    let manager = b.manager.as_ref().is_some_and(|m| {
+        let stored = m.from.as_ref();
+        m.manager != stored.and_then(|x| x.manager_id) || m.email.text.trim() != stored.map_or("", |x| x.email.as_str())
+    });
+    board || manager
+}
+
+/// Another board's row pressed: what was typed for the one open is asked about.
+fn press(s: &mut State, id: i64) {
+    let page = &s.settings.boards;
+    let lost = page.selected != Some(id) && (changed(page) || !page.new_category.text.trim().is_empty());
+    crate::leave::swap(s, lost, move |s| select(s, id));
+}
+
+/// A new board is opened when it is added, in place of the one open.
+fn press_add(s: &mut State) {
+    let lost = changed(&s.settings.boards);
+    crate::leave::swap(s, lost, add_board);
+}
+
 fn act(s: &mut State, cmd: &'static str, args: Value, said: Option<&'static str>) {
     s.change(cmd, args, move |s, _: Value| {
         s.note = said.map(str::to_string);
@@ -261,17 +284,17 @@ fn list_card(s: &State, list: &[Board], p: &Pal, layer: &mut Vec<El>) -> El {
         let word = |w: &str| cut(w.to_string(), if on { STRONG } else { BODY }, if b.retired { p.muted } else { p.ink });
         let name = row().key("open").h(22.0).items_center().cursor(Cursor::Pointer).focusable(true).role("button").label(format!("Board {}", b.name))
             .child(cut(b.name.clone(), STRONG, p.accent))
-            .on_press(move |s: &mut State| select(s, id));
+            .on_press(move |s: &mut State| press(s, id));
         let priority = page.priorities.iter().find(|x| x.id == b.default_priority_id).map_or("", |x| x.name.as_str());
         let tech = b.default_tech_id.and_then(|t| page.techs.iter().find(|x| x.id == t)).map_or("Nobody", |x| x.name.as_str());
         (format!("board-{id}"), vec![name, word(priority), word(tech), word(if b.retired { "Retired" } else { "Active" })])
     }).collect();
     let add = card("Add board", p)
-        .child(field(&page.new_board, "new-board", "New board name", "Name", p, |s: &mut State| &mut s.settings.boards.new_board, add_board).w(240.0))
+        .child(field(&page.new_board, "new-board", "New board name", "Name", p, |s: &mut State| &mut s.settings.boards.new_board, press_add).w(240.0))
         .child(row().key("new-picks").gap(8.0)
             .child(priority_pick(s, layer, "new-priority", "New board priority", page.new_priority.or_else(|| normal(&page.priorities)), p, |s, id| s.settings.boards.new_priority = Some(id)))
             .child(tech_pick(s, layer, "new-tech", "New board tech", "No default tech", page.new_tech, p, |s, id| s.settings.boards.new_tech = id)))
-        .child(row().key("add-row").child(button("add-board", "Add board", false, p).on_press(add_board)));
+        .child(row().key("add-row").child(button("add-board", "Add board", false, p).on_press(press_add)));
     col().key("list").w(380.0).min_w(380.0).gap(10.0)
         .child(card("Boards", p).child(grid(&[("Board", 0.0), ("Priority", 60.0), ("Default tech", 100.0), ("State", 55.0)], rows, p)))
         .child(locked(add, change))
@@ -394,11 +417,6 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
 /// Typed here and not saved: leaving the page would drop it.
 pub fn unsaved(s: &State) -> bool {
     let b = &s.settings.boards;
-    let board = b.edit.as_ref().is_some_and(|e| e.name.text.trim() != e.from.name || e.priority != e.from.default_priority_id || e.tech != e.from.default_tech_id);
-    let manager = b.manager.as_ref().is_some_and(|m| {
-        let stored = m.from.as_ref();
-        m.manager != stored.and_then(|x| x.manager_id) || m.email.text.trim() != stored.map_or("", |x| x.email.as_str())
-    });
     let renamed = b.names.values().any(|(from, typed)| typed.text.trim() != from);
-    board || manager || renamed || !b.new_board.text.trim().is_empty() || !b.new_category.text.trim().is_empty()
+    changed(b) || renamed || !b.new_board.text.trim().is_empty() || !b.new_category.text.trim().is_empty()
 }

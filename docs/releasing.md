@@ -1,6 +1,6 @@
 # Releasing
 
-There is no written release process yet. The newest public release is [v0.2.0](https://github.com/Uan-OpenSource/psa-ce/releases/tag/v0.2.0), an alpha made by hand. Releases are not marked as a pre-release on GitHub, which would hide it from the front page of the repository. There is no release job. Every package carries `LICENSE.txt`
+There is no written release process yet. The newest public release is [v0.2.1](https://github.com/Uan-OpenSource/psa-ce/releases/tag/v0.2.1), an alpha made by hand. Releases are not marked as a pre-release on GitHub, which would hide it from the front page of the repository. There is no release job. Every package carries `LICENSE.txt`
 and `THIRD-PARTY-NOTICES.txt`, which `tools/notices.py` writes and which stops the build if a part has
 no licence text. This page describes the scripts, the changelog, and one rule about the data file. It does not
 describe a process that is not there.
@@ -15,7 +15,7 @@ With each public release, change the version in the links of the README's Downlo
 
 ## Versions and the changelog
 
-The version in `Cargo.toml` and `apps/rune/Cargo.toml` (now `0.2.0`) names the newest version, released publicly or not,
+The version in `Cargo.toml` and `apps/rune/Cargo.toml` (now `0.2.1`) names the newest version, released publicly or not,
 and [the changelog](../CHANGELOG.md) has a section for it. User-visible changes go under
 **Unreleased** ([CONTRIBUTING](../CONTRIBUTING.md)).
 

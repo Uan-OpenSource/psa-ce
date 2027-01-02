@@ -82,8 +82,8 @@ The first run asks "Who are you" (a person in the file, or "Someone new"; PSA Li
 offer and asks for a name), then says "You are the administrator" with the way to Settings, Users.
 
 Leaving a changed asset form, a changed contract or a changed Settings page asks first: the side
-menu, search, + New, N, signing out, another asset or contract, and another Settings page. Choosing
-another row within a Settings page (a user, a template) does not ask, nor does closing the window.
+menu, search, + New, N, signing out, another asset or contract, another Settings page, another row
+within a Settings page (a user, a template) and closing the window.
 
 ## The lists
 The lists of clients, assets, invoices and (in Settings) users share one piece, `lists.rs`: a

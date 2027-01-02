@@ -102,6 +102,17 @@ fn choose(s: &mut State, id: i64) {
     page.counted = None;
 }
 
+/// The form differs from what is stored; a calendar not yet added always does.
+fn changed(s: &State) -> bool {
+    let page = &s.settings.calendars;
+    page.form.as_ref().is_some_and(|f| page.list.iter().flatten().find(|v| Some(v.calendar.id) == f.id).is_none_or(|v| Form::of(v).json() != f.json()))
+}
+
+fn press(s: &mut State, id: i64) {
+    let lost = changed(s);
+    crate::leave::swap(s, lost, move |s| choose(s, id));
+}
+
 fn save(s: &mut State) {
     if !may_change(s) {
         return;
@@ -163,7 +174,7 @@ fn list_card(s: &State, list: &[View], p: &Pal) -> El {
         let word = |w: &str| cut(w.to_string(), if on { STRONG } else { BODY }, ink);
         let name = row().key("open").h(22.0).items_center().cursor(Cursor::Pointer).focusable(true).role("button").label(format!("Calendar {}", v.calendar.name))
             .child(cut(v.calendar.name.clone(), STRONG, p.accent))
-            .on_press(move |s: &mut State| choose(s, id));
+            .on_press(move |s: &mut State| press(s, id));
         (format!("calendar-{id}"), vec![name, word(&v.calendar.time_zone), word(&v.weekly), word(if v.calendar.retired { "Retired" } else { "Active" })])
     }).collect();
     let copy = button("copy-calendar", "New calendar from this one", false, p).on_press(|s: &mut State| {
@@ -253,8 +264,5 @@ pub fn view(s: &State, p: &Pal) -> El {
 /// Typed here and not saved: leaving the page would drop it.
 pub fn unsaved(s: &State) -> bool {
     let page = &s.settings.calendars;
-    let Some(f) = &page.form else { return false };
-    // A new one not yet added is unsaved as it stands.
-    let stored = page.list.iter().flatten().find(|v| Some(v.calendar.id) == f.id);
-    stored.is_none_or(|v| Form::of(v).json() != f.json()) || !page.holiday.text.trim().is_empty()
+    changed(s) || (page.form.is_some() && !page.holiday.text.trim().is_empty())
 }

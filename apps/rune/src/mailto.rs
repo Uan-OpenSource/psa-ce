@@ -18,16 +18,19 @@ pub struct Recipient {
 pub struct To {
     pub address: TextEdit,
     list: Vec<Recipient>,
+    /// The best one has had its turn: a box emptied since then stays empty.
+    offered: bool,
 }
 
 impl To {
-    /// The server lists the best one first, which is offered while nothing is typed.
+    /// The server lists the best one first, which is offered once, if nothing is typed by then.
     pub fn offer(&mut self, list: Vec<Recipient>) {
-        if self.address.text.is_empty() {
+        if !self.offered && self.address.text.is_empty() {
             let mut address = TextEdit::new(list.first().map_or_else(String::new, |r| r.email.clone()));
             crate::widgets::carry(&self.address, &mut address);
             self.address = address;
         }
+        self.offered |= !list.is_empty();
         self.list = list;
     }
 

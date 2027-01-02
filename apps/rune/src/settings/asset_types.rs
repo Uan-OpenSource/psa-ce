@@ -75,6 +75,12 @@ fn open(s: &mut State, t: Option<&Type>) {
     });
 }
 
+/// A type's row, or New: what was typed on the one open is asked about.
+fn press(s: &mut State, t: Option<Type>) {
+    let lost = unsaved(s);
+    crate::leave::swap(s, lost, move |s| open(s, t.as_ref()));
+}
+
 /// The first type, open: for pictures.
 pub fn choose_first(s: &mut State) {
     let first = s.settings.asset_types.list.as_ref().and_then(|l| l.first().cloned());
@@ -165,13 +171,13 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
         let item = ty.clone();
         let name = row().key("open").h(22.0).items_center().cursor(Cursor::Pointer).focusable(true).role("button").label(format!("Open type {}", ty.name))
             .child(cut(shown, if chosen { STRONG } else { BODY }, if ty.retired { p.muted } else { p.accent }))
-            .on_press(move |s: &mut State| open(s, Some(&item)));
+            .on_press(move |s: &mut State| press(s, Some(item.clone())));
         let fields: Vec<&str> = ty.fields.iter().filter(|f| !f.retired).map(|f| f.name.as_str()).collect();
         let fields = if fields.is_empty() { "—".to_string() } else { fields.join(", ") };
         (format!("type-{}", ty.id), vec![name, t(fields, BODY, p.muted).wrap()])
     }).collect();
     let types = card("Types", p).child(grid(&[("Type", 130.0), ("Fields", 0.0)], rows, p))
-        .children(change.then(|| row().key("new-row").child(button("new-type", "New asset type", false, p).on_press(|s: &mut State| open(s, None)))));
+        .children(change.then(|| row().key("new-row").child(button("new-type", "New asset type", false, p).on_press(|s: &mut State| press(s, None)))));
     out.child(row().key("cards").w_full().gap(12.0).items_start()
         .child(col().key("types").w(420.0).min_w(420.0).child(types))
         .children(page.edit.as_ref().map(|e| col().key("editor").w(480.0).child(editor(s, e, p, layer)))))

@@ -4,6 +4,17 @@ Every version has an entry, released publicly or not. The entries before 0.1.0 a
 
 ## Unreleased
 
+## 0.2.1 alpha (2027-01-02)
+
+- An email address you removed from an invoice or a quote is no longer put back when the screen
+  reads the data again, so **Email** cannot send to it.
+- Closing the window with unsaved changes in an asset, a contract or a Settings page asks first, as
+  does choosing another row within a Settings page.
+- No empty Sign in box while the data opens.
+- A recurring ticket that has opened today shows the following date as its next, and its button
+  reads "Open ticket".
+- The client page no longer lists a late ticket a second time under "Oldest open".
+
 ## 0.2.0 alpha (2027-01-01)
 
 - The app icon fills more of its tile, so it is no longer tiny on a dark taskbar.

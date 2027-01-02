@@ -176,7 +176,10 @@ fn rules_card(s: &State, v: &View, p: &Pal) -> El {
         let arrow = |key: &str, sign: &str, label: String, earlier: bool| {
             button(format!("{key}-{id}"), sign, false, p).label(label).on_press(move |s: &mut State| act(s, "move_automation", json!({ "id": id, "earlier": earlier }), "Moved."))
         };
-        let edit = button(format!("edit-rule-{id}"), "Edit", false, p).label(format!("Edit {name}")).on_press(move |s: &mut State| editor::open(s, Some(id)));
+        let edit = button(format!("edit-rule-{id}"), "Edit", false, p).label(format!("Edit {name}")).on_press(move |s: &mut State| {
+            let lost = s.settings.automations.edit.as_ref().is_some_and(editor::Edit::changed);
+            crate::leave::swap(s, lost, move |s| editor::open(s, Some(id)));
+        });
         let gone = format!("{name} deleted; its log lines stay.");
         let delete = button(format!("delete-rule-{id}"), "Delete", false, p).label(format!("Delete {name}")).on_press(move |s: &mut State| {
             if s.settings.automations.log_rule == Some(id) {

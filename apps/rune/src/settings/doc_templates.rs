@@ -292,6 +292,22 @@ fn choose(s: &mut State, key: String) {
     });
 }
 
+/// The open template has been typed over; another one would replace it.
+fn changed(s: &State) -> bool {
+    s.settings.doc_templates.open.as_ref().is_some_and(|e| e.content() != e.saved || e.rename.text != e.detail.title)
+}
+
+fn press(s: &mut State, key: String) {
+    let lost = changed(s);
+    crate::leave::swap(s, lost, move |s| choose(s, key));
+}
+
+/// A new email template is opened when it is made, in place of the one open.
+fn press_add(s: &mut State) {
+    let lost = changed(s);
+    crate::leave::swap(s, lost, add);
+}
+
 /// Reads the list and the template `key` again, after a change.
 fn read_again(s: &mut State, key: String) {
     s.ask("doc_templates", json!({}), |s, v: List| s.settings.doc_templates.list = Some(v));
@@ -389,14 +405,14 @@ fn list_card(s: &State, list: &List, p: &Pal) -> El {
                 .hover(p.ink.alpha(0.08)).cursor(Cursor::Pointer).focusable(true).role("button").label(r.title.clone()).help(r.about.clone())
                 .child(cut(r.title.clone(), BODY, ink).w(0.0).grow(1.0).shrink())
                 .children((r.edited && !r.custom).then(|| t("edited", SMALL, if on { p.fill_ink } else { p.muted })))
-                .on_press(move |s: &mut State| choose(s, key.clone())));
+                .on_press(move |s: &mut State| press(s, key.clone())));
         }
         if group == "Automation emails" && rows.is_empty() {
             out = out.child(t("None yet. Automations send these.", BODY, p.muted).key("none").wrap());
         }
         if group == "Automation emails" && change {
-            out = out.child(field(&page.fresh, "new-mail", "New email template name", "Name of a new email", p, |s: &mut State| &mut s.settings.doc_templates.fresh, add).w_full())
-                .child(row().key("add-mail").child(button("add-mail-button", "New email template", false, p).on_press(add)));
+            out = out.child(field(&page.fresh, "new-mail", "New email template name", "Name of a new email", p, |s: &mut State| &mut s.settings.doc_templates.fresh, press_add).w_full())
+                .child(row().key("add-mail").child(button("add-mail-button", "New email template", false, p).on_press(press_add)));
         }
     }
     out
@@ -622,5 +638,5 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
 /// Typed here and not saved: leaving the page would drop it.
 pub fn unsaved(s: &State) -> bool {
     let page = &s.settings.doc_templates;
-    !page.fresh.text.trim().is_empty() || page.open.as_ref().is_some_and(|e| e.content() != e.saved || e.rename.text != e.detail.title)
+    !page.fresh.text.trim().is_empty() || changed(s)
 }

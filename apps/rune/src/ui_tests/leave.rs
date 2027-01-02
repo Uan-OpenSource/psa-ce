@@ -130,3 +130,56 @@ fn every_settings_page_asks_only_when_something_was_typed() {
     ui.check("a page typed on asks", kept.is_empty() && typed_on > 20, (&kept, typed_on));
     ui.finish();
 }
+
+/// What closing the window is answered with.
+fn close(ui: &mut Ui) -> rune::CloseResponse {
+    let answer = std::rc::Rc::new(std::cell::Cell::new(rune::CloseResponse::Close));
+    let put = answer.clone();
+    ui.rt.update(move |s, tx| put.set(crate::close_requested(s, tx)));
+    ui.rt.frame(super::DT);
+    answer.get()
+}
+
+#[test]
+fn closing_the_window_asks_about_unsaved_changes() {
+    let mut ui = Ui::start("avery");
+    ui.nav("Assets");
+    let got = close(&mut ui);
+    ui.check("with nothing typed the window closes", got == rune::CloseResponse::Close && !ui.has("leave"), "");
+    ui.click("add-asset");
+    ui.retype("af-name", "half typed");
+    let got = close(&mut ui);
+    ui.check("with something typed it stays and asks", got == rune::CloseResponse::Defer && ui.has("leave"), "");
+    ui.click("leave-stay");
+    ui.check("Keep editing keeps it", !ui.has("leave") && ui.has("asset-form"), "");
+    ui.finish();
+}
+
+#[test]
+fn another_row_of_a_settings_page_asks_before_typing_is_dropped() {
+    let mut ui = Ui::start("avery");
+    ui.nav("Settings");
+    ui.click("set-users");
+    ui.click_button("Person avery");
+    ui.click_button("Person jamie");
+    ui.check("an untouched person is left without a question", !ui.has("leave"), "");
+    ui.click("edit-user");
+    ui.retype("user-name", "not saved");
+    ui.click_button("Person avery");
+    ui.check("a changed one asks", ui.has("leave"), "");
+    ui.click("leave-stay");
+    let typed = ui.element("user-name").and_then(|e| e.text);
+    ui.check("Keep editing keeps it", typed.as_deref() == Some("not saved"), &typed);
+    ui.click_button("Person avery");
+    ui.click("leave-drop");
+    ui.check("Leave without saving opens the other, on the same page", !ui.has("leave") && !ui.has("user-name") && ui.has("edit-user") && ui.has("add-user"), "");
+
+    ui.click("set-roles");
+    ui.click("new-role");
+    let role = ui.boxes().into_iter().find(|k| k.contains("role-name")).expect("the role's name");
+    ui.retype(&role, "half a role");
+    let other = ui.keys("role-").into_iter().find(|k| k.trim_start_matches("role-").parse::<i64>().is_ok()).expect("a role");
+    ui.click(&other);
+    ui.check("another role asks too", ui.has("leave"), "");
+    ui.finish();
+}

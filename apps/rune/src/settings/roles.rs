@@ -90,6 +90,12 @@ fn select(s: &mut State, id: i64) {
     s.settings.roles.show(id);
 }
 
+/// Another role, or a new one: what was typed on this one is asked about.
+fn press(s: &mut State, id: i64) {
+    let lost = s.settings.roles.selected != id && unsaved(s);
+    crate::leave::swap(s, lost, move |s| select(s, id));
+}
+
 fn act(s: &mut State, cmd: &'static str, args: Value, said: String) {
     s.change(cmd, args, move |s, answer: Value| {
         s.note = Some(said);
@@ -123,10 +129,10 @@ pub fn view(s: &State, p: &Pal) -> El {
         row().key(format!("role-{id}")).w_full().h(28.0).px(8.0).items_center().radius(5.0).fill(if on { p.fill } else { p.panel })
             .hover(p.ink.alpha(0.08)).cursor(Cursor::Pointer).focusable(true).role("button").label(format!("Role {}", r.name))
             .child(cut(format!("{} ({})", r.name, r.users), BODY, if on { p.fill_ink } else { p.ink }))
-            .on_press(move |s: &mut State| select(s, id))
+            .on_press(move |s: &mut State| press(s, id))
     });
     let list = card("Roles", p).children(names)
-        .children(manage.then(|| button("new-role", "New role", page.selected == 0, p).on_press(|s: &mut State| select(s, 0))));
+        .children(manage.then(|| button("new-role", "New role", page.selected == 0, p).on_press(|s: &mut State| press(s, 0))));
     let tick = |key: &str, label: String, shown: &str| {
         let on = admin || page.permissions.contains(key);
         let key = key.to_string();

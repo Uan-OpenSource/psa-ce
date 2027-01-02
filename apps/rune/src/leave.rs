@@ -1,5 +1,6 @@
 //! Asking before unsaved changes are dropped: the asset form, a contract being written, and the
-//! forms on a Settings page. What would leave them calls `ask` when `unsaved`.
+//! forms on a Settings page. What would leave them calls `ask` when `unsaved`; what would put
+//! another row into a page's form calls `swap`.
 
 use crate::theme::*;
 use crate::{Screen, State};
@@ -7,6 +8,13 @@ use rune::{El, Tx, col, row};
 
 /// Where the person was going.
 pub type Go = Box<dyn FnOnce(&mut State, &mut Tx)>;
+
+pub struct Leave {
+    /// The screen is left, so what was typed on it is cleared first. Not for another row of the
+    /// same page: `go` replaces that form, and the rest of the page stays.
+    screen: bool,
+    go: Go,
+}
 
 /// The open screen has changes that leaving it would lose.
 pub fn unsaved(s: &State) -> bool {
@@ -21,7 +29,17 @@ pub fn unsaved(s: &State) -> bool {
 /// Puts the question; `go` runs if the changes may be dropped.
 pub fn ask(s: &mut State, go: impl FnOnce(&mut State, &mut Tx) + 'static) {
     s.menu = None;
-    s.leave = Some(Box::new(go));
+    s.leave = Some(Leave { screen: true, go: Box::new(go) });
+}
+
+/// Puts another row into the page's form, asking first if `lost`: typing there would be dropped.
+pub fn swap(s: &mut State, lost: bool, go: impl FnOnce(&mut State) + 'static) {
+    if lost {
+        s.menu = None;
+        s.leave = Some(Leave { screen: false, go: Box::new(move |s, _| go(s)) });
+    } else {
+        go(s);
+    }
 }
 
 /// Goes, asking first if something would be lost.
@@ -38,8 +56,9 @@ fn stay(s: &mut State) {
 }
 
 fn drop_changes(s: &mut State, tx: &mut Tx) {
-    let Some(go) = s.leave.take() else { return };
+    let Some(Leave { screen, go }) = s.leave.take() else { return };
     match s.screen {
+        _ if !screen => {}
         Screen::Assets => crate::assets::discard(s),
         Screen::Contracts => crate::contracts::editor::discard(s),
         // A Settings page is read afresh when it is opened.

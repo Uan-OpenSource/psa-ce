@@ -231,3 +231,20 @@ fn a_reason_or_an_interaction_being_typed_is_kept() {
     ui.check("an interaction being logged stays", typed(&ui, "li-subject") == "Half a subject", typed(&ui, "li-subject"));
     ui.finish();
 }
+
+#[test]
+fn an_emptied_email_box_stays_empty_through_a_refresh() {
+    let mut ui = Ui::start("avery");
+    ui.click("nav-Invoices");
+    ui.click("figure-open");
+    ui.check("a contact's address is offered", !typed(&ui, "to-invoice").is_empty(), "");
+    ui.retype("to-invoice", "");
+    ui.press(rune::Key::Backspace);
+    someone_else_changed(&mut ui);
+    let now = typed(&ui, "to-invoice");
+    ui.check("a refresh does not put it back", now.is_empty() || now == "name@example.com", &now);
+    ui.click("email-invoice");
+    let said = ui.rt.state.error.clone().unwrap_or_default();
+    ui.check("so nothing is sent to an address that was removed", said.starts_with("Type the email address"), &said);
+    ui.finish();
+}

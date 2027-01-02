@@ -106,7 +106,7 @@ pub struct State {
     /// Which drop-down is open.
     pub menu: Option<String>,
     /// Going somewhere that would drop unsaved changes, until the person says.
-    pub leave: Option<leave::Go>,
+    pub leave: Option<leave::Leave>,
     /// A change has been sent and its answer is not back, so it is not sent twice.
     pub saving: bool,
 }
@@ -132,6 +132,15 @@ fn setup(s: &mut State, waker: Waker) {
 
 fn key(s: &mut State, e: &KeyEvent, tx: &mut Tx) -> bool {
     shell::key(s, e, tx)
+}
+
+/// Closing the window asks too; the answer closes it.
+fn close_requested(s: &mut State, _: &mut Tx) -> rune::CloseResponse {
+    if !leave::unsaved(s) {
+        return rune::CloseResponse::Close;
+    }
+    leave::ask(s, |_, tx| tx.close_window());
+    rune::CloseResponse::Defer
 }
 
 fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
@@ -283,6 +292,7 @@ fn app() -> App<State> {
     })
     // Maximized, so it fits any screen: 1440x900 is wider than many at 150% scaling.
     .maximized(true)
+    .on_close_request(close_requested)
     // On a team server: sign out there before the app goes, waiting a moment at most.
     .on_quit_cleanup(std::time::Duration::from_secs(3), |s, cleanup, _| {
         let host = s.backend.as_ref().and_then(|b| b.host());

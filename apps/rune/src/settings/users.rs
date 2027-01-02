@@ -85,6 +85,18 @@ fn select(s: &mut State, id: i64) {
     }
 }
 
+/// A person's row pressed: what was typed for the one open is asked about.
+fn press(s: &mut State, id: i64) {
+    let page = &s.settings.users;
+    let lost = page.selected != Some(id) && (changed(s) || !page.password.text.is_empty());
+    crate::leave::swap(s, lost, move |s| select(s, id));
+}
+
+/// The chosen person's name, email or roles have been typed over.
+fn changed(s: &State) -> bool {
+    s.settings.users.edit.as_ref().zip(chosen(s)).is_some_and(|(e, u)| e.name.text != u.name || e.email.text != u.email || e.roles != u.role_ids.iter().copied().collect())
+}
+
 /// The first person, chosen: for pictures.
 pub fn choose_first(s: &mut State) {
     if let Some(id) = s.settings.users.view.as_ref().and_then(|v| v.users.first()).map(|u| u.id) {
@@ -253,7 +265,7 @@ fn people(s: &State, v: &View, narrow: bool, layer: &mut Vec<El>, p: &Pal) -> El
             "last" => word(&u.last_sign_in_text),
             _ => row().key("open").h(22.0).items_center().cursor(Cursor::Pointer).focusable(true).role("button").label(format!("Person {}", u.username))
                 .child(cut(u.name.clone(), STRONG, p.accent))
-                .on_press(move |s: &mut State| select(s, id)),
+                .on_press(move |s: &mut State| press(s, id)),
         }).collect();
         lists::fill(line().key(format!("user-{id}")), &columns, cells)
     });
@@ -279,7 +291,6 @@ pub fn view(s: &State, p: &Pal, layer: &mut Vec<El>) -> El {
 /// Typed here and not saved: leaving the page would drop it.
 pub fn unsaved(s: &State) -> bool {
     let page = &s.settings.users;
-    let changed = page.edit.as_ref().zip(chosen(s)).is_some_and(|(e, u)| e.name.text != u.name || e.email.text != u.email || e.roles != u.role_ids.iter().copied().collect());
     let a = &page.add;
-    changed || !page.password.text.is_empty() || !a.roles.is_empty() || [&a.name, &a.username, &a.password, &a.email].iter().any(|e| !e.text.is_empty())
+    changed(s) || !page.password.text.is_empty() || !a.roles.is_empty() || [&a.name, &a.username, &a.password, &a.email].iter().any(|e| !e.text.is_empty())
 }

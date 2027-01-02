@@ -76,6 +76,17 @@ fn choose(s: &mut State, id: i64) {
     page.selected = Some(id);
 }
 
+fn press(s: &mut State, id: i64) {
+    let lost = unsaved(s);
+    crate::leave::swap(s, lost, move |s| choose(s, id));
+}
+
+fn blank(s: &mut State) {
+    s.error = None;
+    s.note = None;
+    s.settings.contract_templates.draft = Some(Draft { id: None, name: TextEdit::default(), lines: vec![blank_line()] });
+}
+
 fn save(s: &mut State) {
     if !may_change(s) {
         return;
@@ -107,13 +118,12 @@ fn list_card(s: &State, list: &[View], p: &Pal) -> El {
         let word = |w: String| cut(w, if on { STRONG } else { BODY }, ink);
         let name = row().key("open").h(22.0).items_center().cursor(Cursor::Pointer).focusable(true).role("button").label(format!("Template {}", v.template.name))
             .child(cut(v.template.name.clone(), STRONG, p.accent))
-            .on_press(move |s: &mut State| choose(s, id));
+            .on_press(move |s: &mut State| press(s, id));
         (format!("template-{id}"), vec![name, word(v.lines.len().to_string()), word(v.monthly.clone()), word(if v.template.retired { "Retired" } else { "Active" }.to_string())])
     }).collect();
     let new = button("new-template", "New template", false, p).on_press(|s: &mut State| {
-        s.error = None;
-        s.note = None;
-        s.settings.contract_templates.draft = Some(Draft { id: None, name: TextEdit::default(), lines: vec![blank_line()] });
+        let lost = unsaved(s);
+        crate::leave::swap(s, lost, blank);
     });
     card("Templates", p)
         .child(t("Pick one to change it.", BODY, p.muted))

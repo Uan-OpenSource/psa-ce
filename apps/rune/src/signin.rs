@@ -6,6 +6,8 @@ use serde_json::json;
 
 #[derive(Default)]
 pub struct Form {
+    /// The server has said whether this is a first run. Until then no box is drawn.
+    pub known: bool,
     /// Nobody has a password yet: make the first administrator instead of signing in.
     pub first_run: bool,
     /// People already in the file (the sample ones) the administrator can be.
@@ -43,6 +45,7 @@ fn someone_new(s: &mut State) {
 /// Asks whether to sign in or to make the first administrator.
 pub fn start(s: &mut State) {
     s.ask("auth_state", json!({}), |s, auth: Auth| {
+        s.signin.known = true;
         s.signin.refused = auth.startup_note.is_some() && auth.needs_setup && auth.setup_people.is_empty();
         s.signin.note = auth.startup_note;
         if auth.needs_setup && !s.signin.refused {
@@ -114,6 +117,13 @@ fn submit(s: &mut State) {
 
 fn field(label: &str, input: El, p: &Pal) -> El {
     col().key(format!("field-{label}")).gap(4.0).child(t(label, SMALL, p.muted)).child(row().h(32.0).px(10.0).items_center().radius(5.0).fill(p.bg).border(1.0, p.line).child(input.w(0.0).grow(1.0).shrink()))
+}
+
+/// While the data opens; the sample data takes a few seconds to make.
+pub fn opening(p: &Pal) -> El {
+    col().key("opening").w_full().h_full().items_center().justify_center().gap(12.0).fill(p.bg)
+        .child(crate::logo::lockup(30.0, p.light))
+        .child(t("Opening…", BODY, p.muted))
 }
 
 /// `under` says where the data is (`team`), below the card.

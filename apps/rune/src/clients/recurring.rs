@@ -147,7 +147,7 @@ fn form_view(s: &State, f: &Form, v: &super::work::RecurringTickets, p: &Pal, la
 
 fn line(s: &State, r: &RecurringTicket, p: &Pal) -> El {
     let last = r.last.clone().unwrap_or_else(|| "Not opened yet".into());
-    let open = r.last_ticket_id.map(|id| button("open", &format!("Open {last}"), false, p).h(22.0).on_press(move |s: &mut State| crate::ticket::open(s, id)));
+    let open = r.last_ticket_id.map(|id| button("open", "Open ticket", false, p).h(22.0).on_press(move |s: &mut State| crate::ticket::open(s, id)));
     let item = r.item.clone();
     let id = id_of(&item["id"]).unwrap_or(0);
     let title = item["title"].as_str().unwrap_or_default().to_string();
@@ -158,7 +158,7 @@ fn line(s: &State, r: &RecurringTicket, p: &Pal) -> El {
         .child(row().w(0.0).grow(1.0).shrink().child(cut(title.clone(), STRONG, p.ink)))
         .child(t(r.schedule.clone(), BODY, p.ink))
         .child(t(format!("Next {}", r.next), BODY, p.muted))
-        .children(open.is_none().then(|| t(last.clone(), BODY, p.muted)))
+        .child(t(last, BODY, p.muted))
         .children(open)
         .children(change)
 }

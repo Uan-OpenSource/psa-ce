@@ -27,6 +27,10 @@ The desktop app has been rebuilt in [Rune](https://github.com/anomalyco/rune).
   leads from email.
 - **Platform:** single sign-on and two-factor sign-in, an audit log, notification preferences,
   easier self-hosting, a wall-display dashboard.
+- **Upkeep:** replace `chrono` and `chrono-tz`, which are marked unmaintained
+  ([RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543),
+  [RUSTSEC-2026-0555](https://rustsec.org/advisories/RUSTSEC-2026-0555)). Neither advisory reports a
+  security hole.
 
 ## Editions
 

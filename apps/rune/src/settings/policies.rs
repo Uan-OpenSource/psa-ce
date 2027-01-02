@@ -116,6 +116,11 @@ fn choose(s: &mut State, id: i64) {
     page.selected = Some(id);
 }
 
+fn press(s: &mut State, id: i64) {
+    let lost = unsaved(s);
+    crate::leave::swap(s, lost, move |s| choose(s, id));
+}
+
 fn save(s: &mut State) {
     if !may_change(s) {
         return;
@@ -178,7 +183,7 @@ fn list_card(s: &State, v: &View, p: &Pal) -> El {
         let shown = if id == v.default_id { format!("{} (default)", x.policy.name) } else { x.policy.name.clone() };
         let name = row().key("open").h(22.0).items_center().cursor(Cursor::Pointer).focusable(true).role("button").label(format!("Policy {}", x.policy.name))
             .child(cut(shown, STRONG, p.accent))
-            .on_press(move |s: &mut State| choose(s, id));
+            .on_press(move |s: &mut State| press(s, id));
         (format!("policy-{id}"), vec![name, word(&x.calendar_name), word(&x.boards.join(", ")), word(if x.policy.retired { "Retired" } else { "Active" })])
     }).collect();
     let copy = button("copy-policy", "New policy from this one", false, p).on_press(|s: &mut State| {
